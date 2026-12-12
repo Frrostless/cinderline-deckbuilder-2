@@ -1,6 +1,6 @@
 // BOILERGAUGE UI — renders engine state, mouse + keyboard, localStorage save,
 // ?shot=combat|map|title|boss staging for screenshots (real rules, staged state).
-import { CARDS, FOES, RELICS, EVENTS, POTIONS, CARD_BY_ID, RELIC_BY_ID, cardText } from './data.js';
+import { CARDS, FOES, RELICS, EVENTS, POTIONS, CARD_BY_ID, RELIC_BY_ID, FOE_BY_ID, cardText } from './data.js';
 import * as E from './engine.js';
 import { sfx, setHeat, toggleMute, isMuted, warmUp } from './audio.js';
 
@@ -83,8 +83,11 @@ function renderTitle() {
       feeds the fire:</b> attacks gain <b>+1 damage per 3 heat</b> (pressure), and at
       <b>8+ heat your hot-form cards flip</b> into stronger forms — but end a turn
       <b>above 7 heat and the furnace burns you</b> for the excess, then cools by 2.
-      Stoke for pressure. Vent before overpressure. Kill each act\u2019s boss:
-      the Mother of Furnaces, the Glass Leviathan, the Station at the End of Heat.
+      <b>Melt</b> cards from your hand for permanent Strength, <b>pipe your heat</b>
+      onto foes as Scorch, and collect <b>band rewards</b> for riding green, amber
+      or red. Each act hides <b>two bosses</b> — the seed picks which one waits:
+      the Mother of Furnaces or the Ashen Yardking, the Glass Leviathan or the
+      Kiln Queen, the Station at the End of Heat or the Last Conductor.
     </div>
     <div class="counts">
       <div class="count"><div class="num">${CARDS.length}</div><div class="lbl">CARDS · ${CARDS.length * 2} FORMS</div></div>
@@ -366,34 +369,57 @@ document.addEventListener('keydown', e => {
 });
 
 // ---- screenshot staging: real engine, arranged mid-run state ----
+// The first screenshot must show the governing rule working: heat in the red
+// band, hot forms flipped, several foes with intents, a full hand.
+function stageFoe(id, hpFrac, intent, badges = {}) {
+  const def = FOE_BY_ID[id];
+  return {
+    defId: def.id, n: def.n, glyph: def.glyph, tier: def.tier,
+    hp: Math.round(def.hp * hpFrac), maxHp: def.hp, block: badges.block || 0,
+    str: badges.str || 0, vuln: badges.vuln || 0, weak: badges.weak || 0,
+    scorch: badges.scorch || 0, charged: !!badges.charged, intent,
+  };
+}
 function stageShot(kind) {
   run = E.newRun(params.get('seed') || 'boilergauge');
   if (kind === 'title') { run = null; render(); return; }
-  // give the run some history: cards, relics, gold, act progress
+  // give the run some history: cards, relics, potions, gold, act progress
   run.deck.push({ id: 'backdraft', up: true }, { id: 'muscle', up: false },
-    { id: 'spike', up: true }, { id: 'coolant', up: false }, { id: 'chain', up: false });
-  E.grantRelic(run, 'kettle'); E.grantRelic(run, 'gaugeR'); E.grantRelic(run, 'bell');
-  run.gold = 214; run.hp = 71;
+    { id: 'spike', up: true }, { id: 'coolant', up: false }, { id: 'chain', up: false },
+    { id: 'meltfurnace', up: true }, { id: 'bandmaster', up: false },
+    { id: 'heatthief', up: false }, { id: 'rivetgun', up: true }, { id: 'scorchsun', up: false });
+  for (const r of ['kettle', 'gaugeR', 'bell', 'meltcrucible', 'bandchart', 'ventchime']) E.grantRelic(run, r);
+  run.potions = ['pressurepop', 'gaugeoil', 'tonic'];
+  run.gold = 326; run.hp = 64;
   if (kind === 'map') {
     run.act = 2; run.map = E.genMap(E.makeRng(run.seed + ':act2'), 2);
     run.at = run.map.rows[3][1].id;
     run.map.rows.slice(0, 4).forEach(row => row.forEach(n => { n.done = true; }));
     run.screen = 'map';
   } else if (kind === 'boss') {
-    run.act = 3; run.hp = 58;
+    run.act = 3; run.hp = 52;
     E.startCombat(run, 'boss');
-    run.combat.heat = 9; run.combat.turn = 4; run.combat.block = 11;
-    run.combat.foes[0].hp = Math.round(run.combat.foes[0].maxHp * 0.62);
-    run.combat.hand = [{id:'meltdown',up:false},{id:'rivetgun',up:true},{id:'scorchsun',up:false},{id:'whiteknuckle',up:true},{id:'coolant',up:false}];
-    run.combat.log.push('Heat 9 — hot forms flipped. Overpressure warning: vent or burn.');
-  } else { // combat vs elite
-    run.floors = 6;
+    const c = run.combat;
+    c.heat = 9; c.turn = 5; c.block = 14; c.str = 3; c.dex = 1; c.thorns = 2; c.plate = 2; c.energy = 4;
+    c.foes[0].hp = Math.round(c.foes[0].maxHp * 0.58);
+    c.foes[0].vuln = 2; c.foes[0].scorch = 6; c.foes[0].str = 3;
+    c.hand = [{id:'meltdown',up:false},{id:'rivetgun',up:true},{id:'meltcathedral',up:false},
+      {id:'scorchsun',up:false},{id:'bandmaster',up:true},{id:'coolant',up:false}];
+    c.log.push('Melted Coal Shovel for +3 Strength. Heat 9 — hot forms flipped. Vent or burn.');
+  } else { // combat: red-band heat, three foes, full hand of flipped forms
+    run.act = 2; run.floors = 14;
     E.startCombat(run, 'elite');
-    run.combat.heat = 6; run.combat.turn = 3; run.combat.block = 8; run.combat.str = 2;
-    run.combat.foes[0].hp = Math.round(run.combat.foes[0].maxHp * 0.7);
-    run.combat.foes[0].vuln = 2; run.combat.foes[0].scorch = 3;
-    run.combat.hand = [{id:'backdraft',up:true},{id:'rivetstorm',up:false},{id:'fullhand',up:false},{id:'shovel',up:false},{id:'valve',up:false}];
-    run.combat.log.push('Pressure +3 — every strike lands harder. One more stoke and you burn.');
+    const c = run.combat;
+    c.foes = [
+      stageFoe('kilnknight', 0.66, ['atk', 16], { vuln: 2, scorch: 5, block: 8 }),
+      stageFoe('glasswidow', 0.82, ['vuln', 2], { weak: 1 }),
+      stageFoe('dunepriestess', 0.55, ['stoke', 3], { str: 2, scorch: 3 }),
+    ];
+    c.target = 0;
+    c.heat = 10; c.turn = 4; c.block = 14; c.str = 3; c.dex = 1; c.thorns = 2; c.plate = 2; c.energy = 4;
+    c.hand = [{id:'meltfurnace',up:true},{id:'rivetgun',up:true},{id:'heatthief',up:false},
+      {id:'bandmaster',up:false},{id:'backdraft',up:true},{id:'scorchsun',up:false},{id:'valve',up:false}];
+    c.log.push('Piped 6 heat into Kiln Knight as Scorch. Heat 10 — HOT FORMS flipped; end above 7 and you burn.');
   }
   render();
 }

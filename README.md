@@ -15,23 +15,30 @@ and the furnace burns you.** Ride the red line, or vent.
 ## The governing rule, in numbers
 
 - **Heat 0–12**, always on the gauge. Attacks gain **+1 damage per 3 heat**
-  (pressure); **18 cards have a hot form** that flips on at **8+ heat**
+  (pressure); **38 cards have a hot form** that flips on at **8+ heat**
   (Rivet Gun deals 5, its hot form deals 9; Vent Mend heals 1 per heat
   vented, its hot form heals 2 and blocks); ending a turn **above 7 heat
   burns you for the excess**, then the furnace cools by 2. The threshold is
   the dilemma: the strongest forms live exactly where the furnace bites.
-- **124 cards (248 upgrade forms)** — attacks, skills, powers, status
+  Three more ways to spend the gauge: **melt** a card from your hand for
+  permanent Strength, **pipe your heat** onto a foe as Scorch, and collect
+  **band rewards** — green blocks, amber blocks and draws, red draws and
+  refunds energy.
+- **184 cards (368 upgrade forms)** — attacks, skills, powers, status
   curses, every one upgradable at rest stops; build around scorch, venting,
-  strength, thorns, plating, hand-size, block-scaling or raw heat.
-- **36 foes with readable intents** — attacks, multi-hits, blocks, buffs,
+  melting, band-riding, strength, thorns, plating, hand-size,
+  block-scaling or raw heat.
+- **48 foes with readable intents** — attacks, multi-hits, blocks, buffs,
   debuffs, curses, stoking your heat, heals and telegraphed charges —
   across **3 acts** (the Ashen Yard, the Glass Flats, the Terminus That
-  Isn't), each ending in one of **3 bosses**: the Mother of Furnaces, the
-  Glass Leviathan, the Station at the End of Heat.
+  Isn't), each hiding **two bosses** and the seed picks which one waits:
+  the Mother of Furnaces or the Ashen Yardking, the Glass Leviathan or the
+  Kiln Queen, the Station at the End of Heat or the Last Conductor —
+  **6 bosses** in all.
 - **27 floors** of branching stops (9 per act): battles, elites, events,
   shops, rest stops, treasure, then the boss. The road ahead is always
   visible.
-- **24 relics, 18 events, 8 potions**, card rewards, shop removal,
+- **36 relics, 30 events, 12 potions**, card rewards, shop removal,
   rest-site healing/upgrading, seeded runs (custom or daily seed), saved
   run in localStorage, meta record of runs/wins/best score.
 - Keyboard + mouse: click cards and foes, or **1–9** to play, **←/→** to
@@ -53,8 +60,9 @@ before overpressure, and kill each act's boss.
   vendored `vendor/makefun-game.ts`. Local check:
   `mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts`
 - `node test/engine.test.mjs` — headless self-test: data integrity
-  (124 cards / 36 foes / 24 relics / 18 events / 8 potions), map guarantees
-  across 40 seeds × 3 acts, heat/pressure/overpressure and hot-form rules,
+  (184 cards / 48 foes / 36 relics / 30 events / 12 potions), map guarantees
+  across 40 seeds × 3 acts, heat/pressure/overpressure, hot-form, melt,
+  heat-transfer and band-reward rules, both bosses per act across seeds,
   save round-trip, and 60 full bot-played runs to victory or death.
 - Source is split by job: `game/src/data.js` (cards/foes/relics/events),
   `game/src/engine.js` (pure run & combat logic), `game/src/ui.js`

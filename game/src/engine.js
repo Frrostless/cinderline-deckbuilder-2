@@ -150,7 +150,7 @@ export function intentText(foe) {
 export function startCombat(run, tier) {
   const rng = rngOf(run);
   let foes;
-  if (tier === 'boss') foes = [spawnFoe(rng, FOE_BY_ID[ACTS[run.act - 1].boss], run.act)];
+  if (tier === 'boss') foes = [spawnFoe(rng, FOE_BY_ID[pick(rng, ACTS[run.act - 1].bosses)], run.act)];
   else if (tier === 'elite') foes = [spawnFoe(rng, pick(rng, foePool(run.act, 'elite')), run.act)];
   else {
     const count = run.floors < 2 ? 1 : (rng() < 0.45 ? 2 : 1);
@@ -158,7 +158,7 @@ export function startCombat(run, tier) {
   }
   const c = {
     tier, foes, turn: 1, energy: 3 + relicAmt(run, 'startEnergy'), heat: relicAmt(run, 'startHeat') + (run.relics.includes('crownR') ? 2 : 0),
-    block: relicAmt(run, 'startBlock'), str: relicAmt(run, 'startStr'), dex: 0, thorns: 0,
+    block: relicAmt(run, 'startBlock') + relicAmt(run, 'turnBlock'), str: relicAmt(run, 'startStr'), dex: relicAmt(run, 'startDex'), thorns: 0,
     vuln: 0, weak: 0, plate: 0, forge: 0, bellows: 0, energyTurn: relicAmt(run, 'turnEnergy'),
     insulation: relicAmt(run, 'overpressure'), momentum: 0, emberHeart: 0,
     drawPile: shuffled(rng, run.deck.map((d, i) => ({ ...d, uid: i }))),
@@ -294,6 +294,24 @@ export function playCard(run, handIdx, targetIdx = null) {
       case 'ventHeal': { const vented = ventHeat(run, 99); run.hp = Math.min(run.maxHp, run.hp + vented * v); break; }
       case 'scorchHeat': if (tgt) tgt.scorch += Math.min(c.heat, v); break;
       case 'blockFoes': c.block += v * alive().length + c.dex; break;
+      case 'melt': { // exhaust a random other card in hand, keep its strength
+        if (c.hand.length) {
+          const idx = Math.floor(rngOf(run)() * c.hand.length);
+          const [gone] = c.hand.splice(idx, 1);
+          c.exhaustPile.push(gone);
+          c.str += v;
+          c.log.push(`Melted ${CARD_BY_ID[gone.id].n} for +${v} Strength.`);
+        } else c.log.push('Nothing left to melt.');
+        break; }
+      case 'heatToScorch': { // transfer your heat onto the target as Scorch
+        const moved = ventHeat(run, v);
+        if (tgt && moved) { tgt.scorch += moved; c.log.push(`Piped ${moved} heat into ${tgt.n} as Scorch.`); }
+        break; }
+      case 'bandReward': { // the gauge pays by pressure band
+        if (c.heat >= HOT_FORM_HEAT) { drawCards(run, 1 + v); c.energy += 1; c.log.push('Red band: the gauge pays in cards and energy.'); }
+        else if (c.heat >= 4) { c.block += 6 + 2 * v + c.dex; drawCards(run, 1); c.log.push('Amber band: block and a card.'); }
+        else { c.block += 4 + 2 * v + c.dex; c.log.push('Green band: a little block.'); }
+        break; }
     }
     if (!tgt || tgt.dead) tgt = alive()[0];
   }
@@ -320,6 +338,10 @@ export function usePotion(run, idx) {
   else if (id === 'rivetbrew') { c.block += 12; c.dex += 2; }
   else if (id === 'overclock') { c.heat = Math.min(HEAT_MAX, c.heat + 4); c.energy += 2; drawCards(run, 1); }
   else if (id === 'antidote') { c.weak = 0; c.vuln = 0; run.hp = Math.min(run.maxHp, run.hp + 6); }
+  else if (id === 'gaugeoil') { c.heat = Math.min(HEAT_MAX, c.heat + 3); drawCards(run, 3); }
+  else if (id === 'pressurepop') { const h = c.heat; ventHeat(run, 99); c.foes.filter(f => !f.dead).forEach(f => damageFoe(run, f, h * 3)); }
+  else if (id === 'ironbroth') { c.dex += 2; c.block += 10; run.hp = Math.min(run.maxHp, run.hp + 4); }
+  else if (id === 'stokerdraught') { c.heat = Math.min(HEAT_MAX, c.heat + 6); c.energy += 1; }
   c.log.push(`Used ${POTIONS.find(p => p.id === id).n}.`);
   checkCombatEnd(run);
   return true;
@@ -372,7 +394,7 @@ export function endTurn(run) {
   if (checkCombatEnd(run)) return;
   // new turn
   c.turn++;
-  c.block = c.plate;
+  c.block = c.plate + relicAmt(run, 'turnBlock');
   c.energy = 3 + c.energyTurn;
   if (c.forge) c.str += c.forge;
   if (c.bellows) c.heat = Math.min(HEAT_MAX, c.heat + c.bellows);
@@ -412,7 +434,7 @@ export function randomRelic(run) {
 export function grantRelic(run, id) {
   if (!id || run.relics.includes(id)) return;
   run.relics.push(id);
-  if (id === 'boots') { run.maxHp += 12; run.hp += 12; }
+  if (RELIC_BY_ID[id]?.hook === 'maxHp') { run.maxHp += RELIC_BY_ID[id].amt; run.hp += RELIC_BY_ID[id].amt; }
   if (id === 'pouch') run.potionSlots += 1;
 }
 function winCombat(run) {

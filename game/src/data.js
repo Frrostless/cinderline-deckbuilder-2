@@ -156,6 +156,91 @@ export const CARDS = [
     [['dmgVent', 4], ['draw', 2]], [['dmgVent', 5], ['draw', 2]]),
   C('coalstar', 'Coal Star', 'atk', 2, 'rare', [['dmg', 10], ['hits', 2], ['scorch', 3], ['heat', 2]], [['dmg', 13], ['hits', 2], ['scorch', 4], ['heat', 2]], false,
     [['dmg', 13], ['hits', 2], ['scorch', 5]], [['dmg', 16], ['hits', 2], ['scorch', 6]]),
+  // ---- v3 expansion: melt, heat-transfer and pressure bands join the gauge ----
+  // melt v: exhaust a random other card in hand, gain +v Strength (permanent
+  // for the fight). heatToScorch v: vent up to v heat onto the target as
+  // Scorch. bandReward v: the gauge pays by band — 8+ heat draws, 4–7 blocks
+  // and draws, below 4 just blocks. Riding each band is a different card.
+  C('cinderknuckle', 'Cinder Knuckle', 'atk', 1, 'common', [['dmg', 6], ['heat', 1]], [['dmg', 9], ['heat', 1]], false,
+    [['dmg', 10]], [['dmg', 13]]),
+  C('sootshovel', 'Soot Shovel', 'atk', 1, 'common', [['dmg', 5], ['draw', 1]], [['dmg', 7], ['draw', 1]]),
+  C('valvewheel', 'Valve Wheel', 'skl', 1, 'common', [['vent', 3], ['block', 5]], [['vent', 4], ['block', 7]]),
+  C('ashblanket', 'Ash Blanket', 'skl', 1, 'common', [['block', 8]], [['block', 11]], false,
+    [['block', 12], ['weakAll', 1]], [['block', 16], ['weakAll', 1]]),
+  C('pokerdance', 'Poker Dance', 'atk', 1, 'common', [['dmg', 3], ['hits', 2], ['heat', 1]], [['dmg', 4], ['hits', 2], ['heat', 1]]),
+  C('coalnudge', 'Coal Nudge', 'skl', 0, 'common', [['heat', 2]], [['heat', 3]]),
+  C('slagspit', 'Slag Spit', 'atk', 1, 'common', [['dmg', 4], ['scorch', 2]], [['dmg', 6], ['scorch', 3]], false,
+    [['dmg', 7], ['scorch', 4]], [['dmg', 9], ['scorch', 5]]),
+  C('rivetvest', 'Rivet Vest', 'skl', 1, 'common', [['block', 5], ['draw', 1]], [['block', 8], ['draw', 1]]),
+  C('furnacehum', 'Furnace Hum', 'skl', 1, 'common', [['heat', 2], ['block', 4]], [['heat', 2], ['block', 7]]),
+  C('emberhook', 'Ember Hook', 'atk', 1, 'common', [['dmg', 7], ['vuln', 1], ['heat', 1]], [['dmg', 10], ['vuln', 1], ['heat', 1]]),
+  C('quenchrag', 'Quench Rag', 'skl', 0, 'common', [['vent', 2], ['block', 2]], [['vent', 3], ['block', 3]]),
+  C('shovelupper', 'Shovel Uppercut', 'atk', 2, 'common', [['dmg', 12], ['heat', 2]], [['dmg', 16], ['heat', 2]], false,
+    [['dmg', 17]], [['dmg', 22]]),
+  C('ashledger', 'Ash Ledger', 'skl', 1, 'common', [['draw', 2], ['heat', 1]], [['draw', 3], ['heat', 1]]),
+  C('hotplate', 'Hot Plate', 'skl', 1, 'common', [['block', 4], ['thorns', 1]], [['block', 6], ['thorns', 2]]),
+  C('cinderstep', 'Cinder Step', 'skl', 0, 'common', [['draw', 1], ['heat', 1]], [['draw', 2], ['heat', 1]], true),
+  C('meltchip', 'Melt Chip', 'atk', 1, 'common', [['melt', 1], ['dmg', 4]], [['melt', 1], ['dmg', 7]], false,
+    [['melt', 2], ['dmg', 6]], [['melt', 2], ['dmg', 9]]),
+  C('heatpipe', 'Heat Pipe', 'skl', 1, 'common', [['heatToScorch', 4]], [['heatToScorch', 6]], false,
+    [['heatToScorch', 8], ['dmg', 4]], [['heatToScorch', 10], ['dmg', 6]]),
+  C('bandcheck', 'Band Check', 'skl', 1, 'common', [['bandReward', 1]], [['bandReward', 2]], false,
+    [['bandReward', 2], ['draw', 1]], [['bandReward', 3], ['draw', 1]]),
+  C('coalcart', 'Coal Cart', 'atk', 2, 'common', [['dmg', 10], ['block', 6]], [['dmg', 14], ['block', 8]]),
+  C('sparkplug', 'Spark Plug', 'atk', 0, 'common', [['dmg', 3], ['heat', 2]], [['dmg', 5], ['heat', 2]], false,
+    [['dmg', 7]], [['dmg', 9]]),
+  C('sootmask', 'Soot Mask', 'skl', 1, 'common', [['weak', 2], ['block', 3]], [['weak', 3], ['block', 4]]),
+  C('rivetkiss', 'Rivet Kiss', 'atk', 1, 'common', [['dmg', 6], ['block', 2], ['heat', 1]], [['dmg', 9], ['block', 3], ['heat', 1]]),
+  C('emberhymn', 'Ember Hymn', 'skl', 1, 'common', [['str', 1], ['heat', 2]], [['str', 1], ['heat', 2], ['draw', 1]]),
+  C('gaugehammer', 'Gauge Hammer', 'atk', 2, 'common', [['dmg', 9], ['vent', 2]], [['dmg', 13], ['vent', 2]], false,
+    [['dmg', 14], ['draw', 1]], [['dmg', 18], ['draw', 1]]),
+  C('meltfurnace', 'Melt Furnace', 'skl', 1, 'uncommon', [['melt', 2], ['draw', 1]], [['melt', 3], ['draw', 1]], false,
+    [['melt', 3], ['draw', 2]], [['melt', 4], ['draw', 2]]),
+  C('pressurechoir', 'Pressure Choir', 'pow', 2, 'uncommon', [['momentum', 1], ['insulation', 1]], [['momentum', 1], ['insulation', 2], ['draw', 1]]),
+  C('scorchladder', 'Scorch Ladder', 'atk', 1, 'uncommon', [['dmg', 5], ['scorchHeat', 5]], [['dmg', 7], ['scorchHeat', 7]], false,
+    [['dmg', 9], ['scorchHeat', 9]], [['dmg', 12], ['scorchHeat', 11]]),
+  C('steamhammer', 'Steam Hammer', 'atk', 2, 'uncommon', [['dmg', 11], ['vent', 3]], [['dmg', 15], ['vent', 3]], false,
+    [['dmg', 16]], [['dmg', 21]]),
+  C('bandmaster', 'Bandmaster', 'skl', 1, 'uncommon', [['bandReward', 2], ['draw', 1]], [['bandReward', 3], ['draw', 1]]),
+  C('heatthief', 'Heat Thief', 'atk', 1, 'uncommon', [['heatToScorch', 6], ['dmg', 5]], [['heatToScorch', 8], ['dmg', 7]], false,
+    [['heatToScorch', 10], ['dmg', 9]], [['heatToScorch', 12], ['dmg', 12]]),
+  C('rivetphalanx', 'Rivet Phalanx', 'skl', 2, 'uncommon', [['blockFoes', 6]], [['blockFoes', 8]]),
+  C('ashphoenix', 'Ash Phoenix', 'skl', 2, 'uncommon', [['heal', 8], ['heat', 3]], [['heal', 12], ['heat', 3]], true),
+  C('coalsermon', 'Coal Sermon', 'pow', 1, 'uncommon', [['bellows', 1], ['thorns', 2]], [['bellows', 1], ['thorns', 3]]),
+  C('glasshammer', 'Glass Hammer', 'atk', 2, 'uncommon', [['dmg', 14], ['vuln', 2]], [['dmg', 19], ['vuln', 2]]),
+  C('sootstorm', 'Soot Storm', 'atk', 2, 'uncommon', [['dmgAll', 7], ['weakAll', 1], ['heat', 1]], [['dmgAll', 10], ['weakAll', 1], ['heat', 1]], false,
+    [['dmgAll', 11], ['weakAll', 2]], [['dmgAll', 14], ['weakAll', 2]]),
+  C('meltworks', 'Meltworks', 'pow', 2, 'uncommon', [['melt', 2], ['forge', 1]], [['melt', 2], ['forge', 1], ['draw', 1]]),
+  C('pressurekettle', 'Pressure Kettle', 'skl', 1, 'uncommon', [['vent', 4], ['heal', 4], ['draw', 1]], [['vent', 5], ['heal', 6], ['draw', 1]]),
+  C('cinderwaltz', 'Cinder Waltz', 'atk', 1, 'uncommon', [['dmg', 4], ['hits', 3], ['heat', 2]], [['dmg', 5], ['hits', 3], ['heat', 2]], false,
+    [['dmg', 6], ['hits', 3]], [['dmg', 7], ['hits', 3]]),
+  C('gaugeprophet', 'Gauge Prophet', 'skl', 0, 'uncommon', [['draw', 2], ['vent', 2]], [['draw', 3], ['vent', 2]], true),
+  C('ironchoir', 'Iron Choir', 'pow', 2, 'uncommon', [['plate', 3], ['thorns', 2]], [['plate', 4], ['thorns', 3]]),
+  C('slagcatapult', 'Slag Catapult', 'atk', 3, 'uncommon', [['dmg', 20], ['heat', 2]], [['dmg', 27], ['heat', 2]]),
+  C('ventsermon', 'Vent Sermon', 'skl', 1, 'uncommon', [['ventHeal', 1], ['block', 4]], [['ventHeal', 2], ['block', 4]], false,
+    [['ventHeal', 2], ['block', 10]], [['ventHeal', 3], ['block', 10]]),
+  C('coaloracle', 'Coal Oracle', 'pow', 2, 'uncommon', [['momentum', 1], ['bellows', 1], ['insulation', 1]], [['momentum', 2], ['bellows', 1], ['insulation', 1]]),
+  C('rivetserpent', 'Rivet Serpent', 'atk', 1, 'uncommon', [['dmg', 6], ['scorch', 3], ['heat', 1]], [['dmg', 8], ['scorch', 4], ['heat', 1]], false,
+    [['dmg', 10], ['scorch', 5]], [['dmg', 13], ['scorch', 6]]),
+  C('ashbarricade', 'Ash Barricade', 'skl', 2, 'uncommon', [['block', 12], ['vent', 3]], [['block', 16], ['vent', 3]]),
+  C('heatledger', 'Heat Ledger', 'skl', 1, 'uncommon', [['draw', 2], ['energy', 1], ['heat', 2]], [['draw', 3], ['energy', 1], ['heat', 2]]),
+  C('meltcathedral', 'Melt Cathedral', 'skl', 2, 'rare', [['melt', 3], ['draw', 2], ['energy', 1]], [['melt', 4], ['draw', 2], ['energy', 1]], true),
+  C('pressurecrown', 'Pressure Crown', 'pow', 3, 'rare', [['forge', 2], ['insulation', 2], ['thorns', 2]], [['forge', 3], ['insulation', 2], ['thorns', 2]]),
+  C('scorchcathedral', 'Scorch Cathedral', 'atk', 3, 'rare', [['dmgAllHeat', 3], ['scorchAll', 5]], [['dmgAllHeat', 4], ['scorchAll', 6]], true,
+    [['dmgAllHeat', 5], ['scorchAll', 8]], [['dmgAllHeat', 6], ['scorchAll', 9]]),
+  C('bandoracle', 'Band Oracle', 'pow', 2, 'rare', [['momentum', 2], ['forge', 1]], [['momentum', 2], ['forge', 1], ['draw', 1]]),
+  C('heatcathedral', 'Heat Cathedral', 'skl', 2, 'rare', [['heatToScorch', 12], ['heal', 6]], [['heatToScorch', 12], ['heal', 10]], true),
+  C('rivetleviathan', 'Rivet Leviathan', 'atk', 3, 'rare', [['dmg', 24], ['block', 12], ['heat', 2]], [['dmg', 32], ['block', 16], ['heat', 2]]),
+  C('ashcathedral', 'Ash Cathedral', 'skl', 2, 'rare', [['heal', 14], ['vent', 6], ['block', 8]], [['heal', 20], ['vent', 6], ['block', 12]], true),
+  C('coalcathedral', 'Coal Cathedral', 'pow', 2, 'rare', [['bellows', 2], ['emberHeart', 2]], [['bellows', 2], ['emberHeart', 3]]),
+  C('gaugeapocalypse', 'Gauge Apocalypse', 'atk', 3, 'rare', [['dmgAll', 18], ['heat', 4], ['loseHp', 4]], [['dmgAll', 24], ['heat', 4], ['loseHp', 4]], false,
+    [['dmgAll', 26]], [['dmgAll', 34]]),
+  C('ventoracle', 'Vent Oracle', 'skl', 1, 'rare', [['dmgVent', 4], ['draw', 2]], [['dmgVent', 5], ['draw', 2]], true,
+    [['dmgVent', 6], ['draw', 3]], [['dmgVent', 7], ['draw', 3]]),
+  C('meltoracle', 'Melt Oracle', 'pow', 2, 'rare', [['melt', 2], ['momentum', 1], ['forge', 1]], [['melt', 3], ['momentum', 1], ['forge', 1]]),
+  C('pressureapocalypse', 'Pressure Apocalypse', 'skl', 2, 'rare', [['heat', 10], ['draw', 3], ['energy', 1]], [['heat', 10], ['draw', 4], ['energy', 2]], true),
+  C('clinker', 'Clinker', 'sta', 99, 'status', [['clog', 1], ['endHeat', 2]], [['clog', 0]]),
+  C('coldslag', 'Cold Slag', 'sta', 99, 'status', [['clog', 1], ['endLoseHp', 2]], [['clog', 0]]),
   // ---- status / curses (unplayable-ish, clog the deck; upgrade softens them) ----
   C('slag', 'Slag', 'sta', 99, 'status', [['clog', 1]], [['clog', 0]]),
   C('cinder', 'Cinder in the Eye', 'sta', 99, 'status', [['clog', 1], ['endHeat', 1]], [['clog', 0]]),
@@ -210,6 +295,19 @@ export const FOES = [
   E('timetableghost', 'Timetable Ghost', 3, 'normal', 55, [['multi', 5, 3], ['curse', 1, 1], ['atk', 13, 2]], '🕰️'),
   E('pressurehound', 'Pressure Hound', 3, 'normal', 62, [['atk', 16, 2], ['stoke', 3, 2], ['multi', 6, 2]], '🐕'),
   E('gaugekeeper', 'The Gauge-Keeper', 3, 'elite', 114, [['atk', 17, 3], ['stoke', 4, 1], ['buff', 2, 1], ['heal', 14, 1]], '⏲️'),
+  // v3 expansion foes — every act now hides a second boss (seed picks which)
+  E('yardking', 'The Ashen Yardking', 1, 'boss', 112, [['atk', 13, 3], ['multi', 5, 2], ['curse', 1, 1], ['buff', 2, 1], ['charge', 0, 1]], '👑'),
+  E('kilnqueen', 'The Kiln Queen', 2, 'boss', 158, [['atk', 17, 3], ['stoke', 4, 2], ['multi', 7, 2], ['weak', 2, 1], ['heal', 14, 1]], '👸'),
+  E('lastconductor', 'The Last Conductor', 3, 'boss', 206, [['atk', 20, 3], ['multi', 8, 2], ['curse', 2, 1], ['stoke', 4, 1], ['buff', 3, 1], ['heal', 16, 1]], '🎫'),
+  E('ashcart', 'Runaway Ash Cart', 1, 'normal', 29, [['charge', 0, 1], ['atk', 8, 3], ['multi', 3, 2]], '🛒'),
+  E('sootnun', 'Soot Nun', 1, 'normal', 25, [['heal', 7, 1], ['weak', 1, 2], ['atk', 6, 2]], '🕯️'),
+  E('rivetogre', 'Rivet Ogre', 1, 'elite', 84, [['atk', 14, 3], ['block', 12, 1], ['buff', 2, 1]], '🧌'),
+  E('glasswidow', 'Glass Widow', 2, 'normal', 41, [['vuln', 2, 2], ['atk', 10, 3], ['curse', 1, 1]], '🕸️'),
+  E('dunepriestess', 'Dune Priestess', 2, 'normal', 45, [['stoke', 3, 2], ['atk', 11, 2], ['heal', 9, 1]], '🏺'),
+  E('kilnknight', 'Kiln Knight', 2, 'elite', 108, [['atk', 16, 3], ['block', 18, 1], ['multi', 6, 2]], '🏰'),
+  E('ashchoirfoe', 'Choir of Cinders', 3, 'normal', 60, [['weak', 2, 2], ['multi', 6, 2], ['atk', 14, 2]], '🎵'),
+  E('voidstoker', 'Void Stoker', 3, 'normal', 68, [['stoke', 4, 2], ['atk', 15, 3], ['vuln', 2, 1]], '🌑'),
+  E('terminuswarden', 'Terminus Warden', 3, 'elite', 122, [['atk', 18, 3], ['block', 20, 1], ['charge', 0, 1], ['buff', 2, 1]], '🚧'),
 ];
 export const FOE_BY_ID = Object.fromEntries(FOES.map(f => [f.id, f]));
 
@@ -240,6 +338,19 @@ export const RELICS = [
   R('brasskey', 'Brass Key', 'shopDiscount', 15, 'Shop prices 15% off.', '🗝️'),
   R('ashenmap', 'Ashen Map', 'goldBonus', 20, '+20% gold from fights.', '🗺️'),
   R('secondgauge', 'Second Gauge', 'ventBlock', 3, 'Venting grants 3 Block.', '🧭'),
+  // v3 relics — two new hooks: startDex, turnBlock
+  R('catwalkshoes', 'Catwalk Shoes', 'startDex', 1, 'Start each fight with 1 Dexterity.', '👟'),
+  R('rivetapron', 'Rivet Apron', 'turnBlock', 3, 'Gain 3 Block at the start of each turn.', '🦺'),
+  R('meltcrucible', 'Melt Crucible', 'startStr', 2, 'Start each fight with 2 Strength.', '🏆'),
+  R('bandchart', 'Band Chart', 'startDraw', 2, 'Draw 2 extra cards on turn 1.', '📈'),
+  R('heatledgerR', 'Heat Ledger', 'goldBonus', 40, '+40% gold from fights.', '📒'),
+  R('ventchime', 'Vent Chime', 'ventHeal', 2, 'Heal 2 for each heat you vent.', '🎐'),
+  R('pressurecushion', 'Pressure Cushion', 'overpressure', 3, 'Overpressure burns 3 less.', '🛋️'),
+  R('coaldiadem', 'Coal Diadem', 'turnEnergy', 1, '+1 energy each turn.', '💎'),
+  R('ashenboots', 'Ashen Boots', 'maxHp', 16, '+16 max HP.', '👢'),
+  R('signalkey', 'Signal Key', 'rewardChoice', 1, 'Card rewards offer 1 extra choice.', '🔑'),
+  R('stokerpouch', 'Stoker\u2019s Pouch', 'potionSlots', 1, '+1 potion slot.', '🎒'),
+  R('gaugeheart', 'Gauge Heart', 'killHeal', 4, 'Heal 4 when a foe dies.', '💛'),
 ];
 export const RELIC_BY_ID = Object.fromEntries(RELICS.map(r => [r.id, r]));
 
@@ -252,6 +363,10 @@ export const POTIONS = [
   { id: 'rivetbrew', n: 'Rivet Brew', txt: 'Gain 12 Block and +2 Dexterity.', glyph: '🍺' },
   { id: 'overclock', n: 'Overclock Draught', txt: '+4 heat, +2 energy, draw 1.', glyph: '🔋' },
   { id: 'antidote', n: 'Ash Antidote', txt: 'Clear Weak and Vulnerable, heal 6.', glyph: '💊' },
+  { id: 'gaugeoil', n: 'Gauge Oil', txt: '+3 heat, draw 3.', glyph: '🛢️' },
+  { id: 'pressurepop', n: 'Pressure Pop', txt: 'Deal 3 per heat to ALL foes, vent all heat.', glyph: '🍾' },
+  { id: 'ironbroth', n: 'Iron Broth', txt: '+2 Dexterity, 10 Block, heal 4.', glyph: '🥣' },
+  { id: 'stokerdraught', n: 'Stoker\u2019s Draught', txt: '+6 heat, +1 energy.', glyph: '🔥' },
 ];
 
 // Events: choices apply outcome ops in the engine:
@@ -325,12 +440,62 @@ export const EVENTS = [
     { label: 'Load the blue coal: gain 2 random cards', fx: [['card', 2]] },
     { label: 'Sell it (−0 gold, honest work): +50 gold', fx: [['gold', 50]] },
     { label: 'Seal the cellar', fx: [] }]),
+  // v3 events — the line keeps inventing stops
+  EV('meltshrine', 'Shrine of the Melt', 'A crucible big enough to climb into. The priestess is already measuring you.', [
+    { label: 'Melt a memory: remove a card, +4 max HP', fx: [['remove', 1], ['maxHp', 4]] },
+    { label: 'Melt your coin (−50 gold): gain a relic', fx: [['gold', -50], ['relic', 1]] },
+    { label: 'Stay solid', fx: [] }]),
+  EV('bandtoll', 'The Band Toll', 'Three toll gates, painted green, amber, red. The keeper only opens one.', [
+    { label: 'Green gate: heal 14', fx: [['heal', 14]] },
+    { label: 'Amber gate: upgrade a card, −6 HP', fx: [['upgrade', 1], ['loseHp', 6]] },
+    { label: 'Red gate: gain a relic, gain Rust', fx: [['relic', 1], ['curseRust', 1]] }]),
+  EV('heatmarket', 'Heat Market', 'Brokers trade tomorrow\u2019s temperature in paper slips. Yours is appreciating.', [
+    { label: 'Sell your heat: +75 gold, gain Slag', fx: [['gold', 75], ['curse', 1]] },
+    { label: 'Buy low: gain 2 random cards, −35 gold', fx: [['gold', -35], ['card', 2]] },
+    { label: 'Hold', fx: [] }]),
+  EV('ashwedding', 'Ash Wedding', 'Two stokers marry beside the tracks. The cake is mostly coal, but sincere.', [
+    { label: 'Dance: heal 16, gain a potion', fx: [['heal', 16], ['potion', 1]] },
+    { label: 'Give a gift (−40 gold): +6 max HP', fx: [['gold', -40], ['maxHp', 6]] },
+    { label: 'Catch the bouquet: random card', fx: [['card', 1]] }]),
+  EV('glassorchard', 'Glass Orchard', 'Trees of fused sand, fruit of green glass. They chime when the wind lies.', [
+    { label: 'Eat the fruit: heal 12, gain Doubt', fx: [['heal', 12], ['curseDoubt', 1]] },
+    { label: 'Harvest shards: +65 gold', fx: [['gold', 65]] },
+    { label: 'Prune carefully: upgrade a card', fx: [['upgrade', 1]] }]),
+  EV('lastticket', 'The Last Ticket', 'A conductor with no face punches tickets for a train with no destination.', [
+    { label: 'Show your ticket: remove a card', fx: [['remove', 1]] },
+    { label: 'Buy a return (−55 gold): gain a relic', fx: [['gold', -55], ['relic', 1]] },
+    { label: 'Ride without one: fight an elite', fx: [['fight', 1]] }]),
+  EV('pressurechapel', 'Pressure Chapel', 'The organ pipes are boiler tubes. The hymn is in the key of steam.', [
+    { label: 'Sing the high note (−8 HP): upgrade 2 cards', fx: [['loseHp', 8], ['upgrade', 2]] },
+    { label: 'Sit in the warm pew: heal 18', fx: [['heal', 18]] },
+    { label: 'Leave an offering (−30 gold): gain a potion', fx: [['gold', -30], ['potion', 1]] }]),
+  EV('coalprophet', 'The Coal Prophet', 'She reads futures in coal seams and charges by the seam.', [
+    { label: 'Hear the bad news: gain Doubt, +90 gold', fx: [['curseDoubt', 1], ['gold', 90]] },
+    { label: 'Hear the good news (−45 gold): gain 2 cards', fx: [['gold', -45], ['card', 2]] },
+    { label: 'No prophecies today', fx: [] }]),
+  EV('rivetshrine', 'Shrine of Ten Thousand Rivets', 'Each rivet is a prayer that held. Yours could hold too.', [
+    { label: 'Add your rivet (−10 HP): +8 max HP', fx: [['loseHp', 10], ['maxHp', 8]] },
+    { label: 'Count them: +50 gold', fx: [['gold', 50]] },
+    { label: 'Bow to the rivets', fx: [] }]),
+  EV('ventgarden', 'Vent Garden', 'Steam flowers open only when the pressure is exactly right.', [
+    { label: 'Wait for the band: heal 20', fx: [['heal', 20]] },
+    { label: 'Pick early: gain a potion, −5 HP', fx: [['potion', 1], ['loseHp', 5]] },
+    { label: 'Sketch them: upgrade a card', fx: [['upgrade', 1]] }]),
+  EV('ashbank', 'The Ash Bank', 'Deposits are kept in a vault of cooled slag. Interest is paid in warmth.', [
+    { label: 'Deposit (−60 gold): gain a relic', fx: [['gold', -60], ['relic', 1]] },
+    { label: 'Withdraw someone else\u2019s: +85 gold, gain Rust', fx: [['gold', 85], ['curseRust', 1]] },
+    { label: 'Check your balance: heal 8', fx: [['heal', 8]] }]),
+  EV('finalsignal', 'Signal at the End of the Line', 'One lamp, three colors, no train. It cycles green, amber, red, forever.', [
+    { label: 'Wait for green: +5 max HP, heal 5', fx: [['maxHp', 5], ['heal', 5]] },
+    { label: 'Run the red: fight an elite for glory', fx: [['fight', 1]] },
+    { label: 'Memorize the cycle: gain 2 random cards', fx: [['card', 2]] }]),
 ];
 
+// Each act hides two bosses; the seed decides which one waits at the end.
 export const ACTS = [
-  { n: 'Act I — The Ashen Yard', boss: 'mother' },
-  { n: 'Act II — The Glass Flats', boss: 'leviathan' },
-  { n: 'Act III — The Terminus That Isn\u2019t', boss: 'station' },
+  { n: 'Act I — The Ashen Yard', bosses: ['mother', 'yardking'] },
+  { n: 'Act II — The Glass Flats', bosses: ['leviathan', 'kilnqueen'] },
+  { n: 'Act III — The Terminus That Isn\u2019t', bosses: ['station', 'lastconductor'] },
 ];
 
 const OP_TEXT = {
@@ -356,6 +521,9 @@ const OP_TEXT = {
   ventHeal: v => `Vent all heat: heal ${v} per heat vented`,
   scorchHeat: v => `Scorch equal to heat (max ${v})`,
   blockFoes: v => `Gain ${v} Block per foe`,
+  melt: v => `Melt a card from your hand: +${v} Strength`,
+  heatToScorch: v => `Vent up to ${v} heat onto the target as Scorch`,
+  bandReward: v => `Band reward: 8+ heat draw ${1 + v} + energy, 4–7 Block ${6 + 2 * v} + draw, else Block ${4 + 2 * v}`,
 };
 export const HOT_FORM_HEAT = 8; // at/above this heat, hot-form cards flip
 export function cardText(card, upgraded, heat = null) {

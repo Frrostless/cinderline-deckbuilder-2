@@ -11,14 +11,14 @@ function ok(cond, msg) {
 function eq(a, b, msg) { ok(a === b, `${msg} (got ${a}, want ${b})`); }
 
 // ---- data integrity ----
-ok(CARDS.length >= 120, `at least 120 cards (${CARDS.length})`);
-eq(CARDS.length, 124, 'exactly 124 cards (248 upgrade forms)');
-ok(CARDS.filter(c => c.hot).length >= 15, `hot-form cards exist (${CARDS.filter(c => c.hot).length})`);
-ok(FOES.length >= 36, `at least 36 foes (${FOES.length})`);
-eq(FOES.filter(f => f.tier === 'boss').length, 3, 'exactly 3 bosses');
-ok(RELICS.length >= 24, `at least 24 relics (${RELICS.length})`);
-ok(EVENTS.length >= 18, `at least 18 events (${EVENTS.length})`);
-ok(POTIONS.length >= 8, 'at least 8 potions');
+ok(CARDS.length >= 180, `at least 180 cards (${CARDS.length})`);
+eq(CARDS.length, 184, 'exactly 184 cards (368 upgrade forms)');
+ok(CARDS.filter(c => c.hot).length >= 36, `at least 36 hot-form cards (${CARDS.filter(c => c.hot).length})`);
+ok(FOES.length >= 48, `at least 48 foes (${FOES.length})`);
+eq(FOES.filter(f => f.tier === 'boss').length, 6, 'exactly 6 bosses (two per act)');
+ok(RELICS.length >= 36, `at least 36 relics (${RELICS.length})`);
+ok(EVENTS.length >= 30, `at least 30 events (${EVENTS.length})`);
+ok(POTIONS.length >= 12, 'at least 12 potions');
 eq(new Set(CARDS.map(c => c.id)).size, CARDS.length, 'card ids unique');
 eq(new Set(FOES.map(f => f.id)).size, FOES.length, 'foe ids unique');
 eq(new Set(RELICS.map(r => r.id)).size, RELICS.length, 'relic ids unique');
@@ -29,7 +29,7 @@ for (const c of CARDS) {
   if (c.t !== 'sta') ok(c.c >= 0 && c.c <= 3, `${c.id} cost sane`);
 }
 for (const act of [1, 2, 3]) {
-  ok(FOES.some(f => f.act === act && f.tier === 'boss'), `act ${act} has a boss`);
+  eq(FOES.filter(f => f.act === act && f.tier === 'boss').length, 2, `act ${act} has two bosses`);
   ok(FOES.filter(f => f.act === act && f.tier === 'elite').length >= 2, `act ${act} has elites`);
   ok(FOES.filter(f => f.act === act && f.tier === 'normal').length >= 4, `act ${act} has normals`);
 }
@@ -167,6 +167,67 @@ eq(E.pressureOf(12), 4, 'pressure at 12 heat');
   c.block = 0;
   E.usePotion(run, 0);
   eq(c.block, 12, 'rivet brew blocks');
+}
+{
+  // v3 ops: melt, heatToScorch, bandReward; v3 potions; boss pool per act
+  const run = E.newRun('v3-ops');
+  E.startCombat(run, 'normal');
+  const c = run.combat;
+  c.foes[0].hp = c.foes[0].maxHp = 400;
+  c.energy = 9; c.heat = 10; c.str = 0;
+  c.hand = [{ id: 'meltfurnace', up: false }, { id: 'shovel', up: false }, { id: 'brace', up: false }];
+  const handBefore = c.hand.length, exhBefore = c.exhaustPile.length;
+  E.playCard(run, 0, 0); // heat 10 = hot form: melt 3, draw 2
+  eq(c.str, 3, 'melt hot form grants +3 Strength');
+  ok(c.exhaustPile.length > exhBefore, 'melt exhausts a hand card');
+  ok(c.hand.length >= handBefore - 1, 'melt draws after melting');
+  c.hand = [{ id: 'heatthief', up: false }]; c.heat = 9; c.foes[0].scorch = 0;
+  E.playCard(run, 0, 0); // hot form: vent up to 10 heat as scorch, deal 9
+  eq(c.heat, 0, 'heatToScorch vents the heat');
+  eq(c.foes[0].scorch, 9, 'heatToScorch pipes heat into scorch');
+  // band rewards pay differently per band
+  c.hand = [{ id: 'bandcheck', up: false }]; c.heat = 2; c.block = 0;
+  E.playCard(run, 0, 0);
+  eq(c.block, 6, 'green band blocks 6');
+  c.hand = [{ id: 'bandcheck', up: false }]; c.heat = 5; c.block = 0;
+  const drawBefore = c.drawPile.length;
+  E.playCard(run, 0, 0);
+  eq(c.block, 8, 'amber band blocks 8');
+  ok(c.drawPile.length < drawBefore, 'amber band draws');
+  c.hand = [{ id: 'bandmaster', up: false }]; c.heat = 9; c.energy = 3;
+  E.playCard(run, 0, 0); // red band: draw 3, +1 energy, cost 1
+  eq(c.energy, 3, 'red band refunds energy');
+  ok(cardText(CARD_BY_ID.meltfurnace, false).includes('Melt'), 'melt card text');
+  ok(cardText(CARD_BY_ID.bandcheck, false).includes('Band reward'), 'band card text');
+  // v3 potions
+  run.potions = ['gaugeoil', 'pressurepop', 'ironbroth', 'stokerdraught'];
+  c.heat = 4; const hpBefore = c.foes[0].hp;
+  E.usePotion(run, 0); eq(c.heat, 7, 'gauge oil stokes +3');
+  E.usePotion(run, 0); // pressure pop: 7 heat x3 to all, vent all
+  eq(c.heat, 0, 'pressure pop vents all');
+  eq(hpBefore - c.foes[0].hp, 21, 'pressure pop deals 3 per heat');
+  c.dex = 0; c.block = 0; run.hp = 50;
+  E.usePotion(run, 0);
+  eq(c.dex, 2, 'iron broth dex'); eq(c.block, 10, 'iron broth block'); eq(run.hp, 54, 'iron broth heal');
+  E.usePotion(run, 0); eq(c.heat, 6, 'stoker draught stokes +6');
+  // relic hooks startDex / turnBlock / maxHp generic
+  const run2 = E.newRun('v3-relics');
+  E.grantRelic(run2, 'ashenboots');
+  eq(run2.maxHp, 104, 'ashen boots +16 max HP');
+  E.grantRelic(run2, 'catwalkshoes'); E.grantRelic(run2, 'rivetapron');
+  E.startCombat(run2, 'normal');
+  eq(run2.combat.dex, 1, 'catwalk shoes start dex');
+  ok(run2.combat.block >= 3, 'rivet apron turn block at fight start');
+  // both bosses of each act appear across seeds
+  for (const act of [1, 2, 3]) {
+    const seen = new Set();
+    for (let s = 0; s < 30; s++) {
+      const r = E.newRun(`boss-${act}-${s}`); r.act = act;
+      E.startCombat(r, 'boss');
+      seen.add(r.combat.foes[0].defId);
+    }
+    eq(seen.size, 2, `act ${act} seed picks between two bosses (${[...seen].join('/')})`);
+  }
 }
 {
   // serialize round-trip (save/resume)
