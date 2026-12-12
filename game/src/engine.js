@@ -1,5 +1,5 @@
-// EMBERLINE engine — pure run & combat logic, no DOM. Deterministic per seed.
-import { CARDS, CARD_BY_ID, FOES, FOE_BY_ID, RELICS, RELIC_BY_ID, POTIONS, EVENTS, ACTS, STARTER_DECK } from './data.js';
+// BOILERGAUGE engine — pure run & combat logic, no DOM. Deterministic per seed.
+import { CARDS, CARD_BY_ID, FOES, FOE_BY_ID, RELICS, RELIC_BY_ID, POTIONS, EVENTS, ACTS, STARTER_DECK, HOT_FORM_HEAT } from './data.js';
 
 export function hashSeed(str) {
   let h = 2166136261;
@@ -157,7 +157,7 @@ export function startCombat(run, tier) {
     foes = Array.from({ length: count }, () => spawnFoe(rng, pick(rng, foePool(run.act, 'normal')), run.act));
   }
   const c = {
-    tier, foes, turn: 1, energy: 3, heat: relicAmt(run, 'startHeat') + (run.relics.includes('crownR') ? 2 : 0),
+    tier, foes, turn: 1, energy: 3 + relicAmt(run, 'startEnergy'), heat: relicAmt(run, 'startHeat') + (run.relics.includes('crownR') ? 2 : 0),
     block: relicAmt(run, 'startBlock'), str: relicAmt(run, 'startStr'), dex: 0, thorns: 0,
     vuln: 0, weak: 0, plate: 0, forge: 0, bellows: 0, energyTurn: relicAmt(run, 'turnEnergy'),
     insulation: relicAmt(run, 'overpressure'), momentum: 0, emberHeart: 0,
@@ -216,13 +216,20 @@ function ventHeat(run, amt) {
   if (vented > 0) {
     const vb = relicAmt(run, 'ventBlock');
     if (vb) c.block += vb;
+    const vh = relicAmt(run, 'ventHeal');
+    if (vh) run.hp = Math.min(run.maxHp, run.hp + vented * vh);
     if (c.momentum) drawCards(run, c.momentum);
   }
   return vented;
 }
-export function cardFx(inst) {
+export function cardFx(inst, heat = 0) {
   const def = CARD_BY_ID[inst.id];
+  // Hot form: played in the overpressure zone (heat >= 8), the card flips.
+  if (def.hot && heat >= HOT_FORM_HEAT) return inst.up ? (def.hotUp || def.hot) : def.hot;
   return inst.up ? def.up : def.fx;
+}
+export function isHotForm(inst, heat = 0) {
+  return !!(CARD_BY_ID[inst.id].hot && heat >= HOT_FORM_HEAT);
 }
 export function playable(run, inst) {
   const def = CARD_BY_ID[inst.id];
@@ -246,11 +253,13 @@ export function playCard(run, handIdx, targetIdx = null) {
     if (c.weak > 0) d = Math.floor(d * 0.75);
     lastDmg = damageFoe(run, foe, Math.max(0, d));
   };
-  for (const [op, v] of cardFx(inst)) {
+  const heatAtPlay = c.heat; // hot-form flip is decided by heat when played
+  if (isHotForm(inst, heatAtPlay)) c.log.push(`${def.n} flips to its HOT FORM.`);
+  for (const [op, v] of cardFx(inst, heatAtPlay)) {
     switch (op) {
       case 'dmg': for (let h = 0; h < pendingHits; h++) if (tgt && !tgt.dead) strike(tgt, v); pendingHits = 1; break;
       case 'hits': { // repeat the strike that just happened (v-1 extra times)
-        for (let h = 1; h < v; h++) if (tgt && !tgt.dead) strike(tgt, lastBaseOf(inst)); break; }
+        for (let h = 1; h < v; h++) if (tgt && !tgt.dead) strike(tgt, lastBaseOf(inst, heatAtPlay)); break; }
       case 'dmgAll': alive().forEach(f => strike(f, v)); break;
       case 'dmgHeat': if (tgt) strike(tgt, v + c.heat); break;
       case 'dmgAllHeat': alive().forEach(f => strike(f, v + c.heat)); break;
@@ -280,6 +289,11 @@ export function playCard(run, handIdx, targetIdx = null) {
       case 'insulation': c.insulation += v; break;
       case 'momentum': c.momentum += v; break;
       case 'emberHeart': c.emberHeart += v; break;
+      case 'dmgEqBlock': if (tgt) strike(tgt, c.block); break;
+      case 'dmgHand': if (tgt) strike(tgt, v * c.hand.length); break;
+      case 'ventHeal': { const vented = ventHeat(run, 99); run.hp = Math.min(run.maxHp, run.hp + vented * v); break; }
+      case 'scorchHeat': if (tgt) tgt.scorch += Math.min(c.heat, v); break;
+      case 'blockFoes': c.block += v * alive().length + c.dex; break;
     }
     if (!tgt || tgt.dead) tgt = alive()[0];
   }
@@ -288,8 +302,8 @@ export function playCard(run, handIdx, targetIdx = null) {
   checkCombatEnd(run);
   return true;
 }
-function lastBaseOf(inst) {
-  const fx = cardFx(inst);
+function lastBaseOf(inst, heat = 0) {
+  const fx = cardFx(inst, heat);
   const d = fx.find(([op]) => op === 'dmg');
   return d ? d[1] : 0;
 }
@@ -303,6 +317,9 @@ export function usePotion(run, idx) {
   else if (id === 'nitro') { c.energy += 2; drawCards(run, 2); }
   else if (id === 'napalm') c.foes.filter(f => !f.dead).forEach(f => { damageFoe(run, f, 14); f.scorch += 4; });
   else if (id === 'cool') { ventHeat(run, 99); c.str += 2; }
+  else if (id === 'rivetbrew') { c.block += 12; c.dex += 2; }
+  else if (id === 'overclock') { c.heat = Math.min(HEAT_MAX, c.heat + 4); c.energy += 2; drawCards(run, 1); }
+  else if (id === 'antidote') { c.weak = 0; c.vuln = 0; run.hp = Math.min(run.maxHp, run.hp + 6); }
   c.log.push(`Used ${POTIONS.find(p => p.id === id).n}.`);
   checkCombatEnd(run);
   return true;
@@ -315,6 +332,7 @@ export function endTurn(run) {
     for (const [op, v] of cardFx(inst)) {
       if (op === 'endHeat') c.heat = Math.min(HEAT_MAX, c.heat + v);
       if (op === 'endWeak' && v) c.weak += v;
+      if (op === 'endLoseHp' && v) damagePlayer(run, v, true);
     }
   }
   // overpressure: the furnace burns you, then cools
@@ -530,6 +548,7 @@ export function applyEvent(run, choiceIdx) {
     }
     else if (op === 'curse') { run.deck.push({ id: 'slag', up: false }); notes.push('A Slag joins your deck.'); }
     else if (op === 'curseDoubt') { run.deck.push({ id: 'doubt', up: false }); notes.push('Doubt joins your deck.'); }
+    else if (op === 'curseRust') { run.deck.push({ id: 'rust', up: false }); notes.push('Rust joins your deck.'); }
     else if (op === 'gamble') {
       if (run.gold >= v && rng() < 0.5) { run.gold += v; notes.push(`You win ${v} gold!`); }
       else { run.gold = Math.max(0, run.gold - v); notes.push(`You lose ${v} gold.`); }

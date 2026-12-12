@@ -1,4 +1,4 @@
-// EMBERLINE UI — renders engine state, mouse + keyboard, localStorage save,
+// BOILERGAUGE UI — renders engine state, mouse + keyboard, localStorage save,
 // ?shot=combat|map|title|boss staging for screenshots (real rules, staged state).
 import { CARDS, FOES, RELICS, EVENTS, POTIONS, CARD_BY_ID, RELIC_BY_ID, cardText } from './data.js';
 import * as E from './engine.js';
@@ -16,18 +16,18 @@ const NODE_ICON = { fight: '⚔️', elite: '💀', event: '❓', shop: '🛒', 
 const NODE_LABEL = { fight: 'Fight', elite: 'Elite', event: 'Event', shop: 'Shop', rest: 'Rest', treasure: 'Treasure', boss: 'BOSS' };
 
 function meta() {
-  try { return JSON.parse(localStorage.getItem('emberline-meta') || '{}'); } catch { return {}; }
+  try { return JSON.parse(localStorage.getItem('boilergauge-meta') || '{}'); } catch { return {}; }
 }
-function saveMeta(m) { try { localStorage.setItem('emberline-meta', JSON.stringify(m)); } catch {} }
+function saveMeta(m) { try { localStorage.setItem('boilergauge-meta', JSON.stringify(m)); } catch {} }
 function saveRun() {
   try {
-    if (run && !run.over) localStorage.setItem('emberline-save', E.serialize(run));
-    else localStorage.removeItem('emberline-save');
+    if (run && !run.over) localStorage.setItem('boilergauge-save', E.serialize(run));
+    else localStorage.removeItem('boilergauge-save');
   } catch {}
 }
 function loadRun() {
   try {
-    const j = localStorage.getItem('emberline-save');
+    const j = localStorage.getItem('boilergauge-save');
     return j ? E.deserialize(j) : null;
   } catch { return null; }
 }
@@ -35,11 +35,13 @@ function loadRun() {
 function cardHtml(inst, opts = {}) {
   const def = CARD_BY_ID[inst.id];
   const playable = run?.combat ? E.playable(run, inst) : true;
-  return `<button class="card ${def.t} ${playable ? '' : 'unplayable'}" ${opts.attrs || ''}>
+  const heat = run?.combat ? run.combat.heat : null;
+  const hot = heat != null && E.isHotForm(inst, heat);
+  return `<button class="card ${def.t} ${playable ? '' : 'unplayable'} ${hot ? 'hotform' : ''}" ${opts.attrs || ''}>
     <span class="cost">${def.c > 9 ? '—' : def.c}</span>
     <div class="cname">${esc(def.n)}${inst.up ? '+' : ''}</div>
-    <div class="ckind">${def.t === 'atk' ? 'Attack' : def.t === 'skl' ? 'Skill' : def.t === 'pow' ? 'Power' : 'Status'} · ${def.r}</div>
-    <div class="ctext">${esc(cardText(def, inst.up))}</div>
+    <div class="ckind">${def.t === 'atk' ? 'Attack' : def.t === 'skl' ? 'Skill' : def.t === 'pow' ? 'Power' : 'Status'} · ${def.r}${def.hot ? ' · hot form' : ''}</div>
+    <div class="ctext">${esc(cardText(def, inst.up, heat))}</div>
     ${opts.key != null ? `<span class="key">[${opts.key}]</span>` : ''}
   </button>`;
 }
@@ -54,7 +56,7 @@ function topbar() {
     return `<button class="potion" data-potion="${i}" title="${esc(p.txt)}">${p.glyph} ${esc(p.n)}</button>`;
   }).join('') || '<span class="stat">no potions</span>';
   return `<div class="topbar">
-    <span class="logo">EMBERLINE</span>
+    <span class="logo">BOILERGAUGE</span>
     <span class="stat">${esc(E.ACTS[run.act - 1].n)}</span>
     <span class="stat">❤️ <b>${run.hp}/${run.maxHp}</b></span>
     <span class="stat">🪙 <b>${run.gold}</b></span>
@@ -74,21 +76,23 @@ function renderTitle() {
   const saved = loadRun();
   const today = new Date().toISOString().slice(0, 10);
   app.innerHTML = `
-    <h1 class="title">EMBERLINE</h1>
-    <div class="tagline">heat is power, heat is poison — vent, or burn</div>
+    <h1 class="title">BOILERGAUGE</h1>
+    <div class="tagline">every card stokes the furnace — ride the red line, or vent</div>
     <div class="rule">
       You drive a furnace-train across three acts of ash and glass. <b>Every card you play
-      feeds the fire.</b> Attacks gain <b>+1 damage per 3 heat</b> (pressure) — but end a turn
+      feeds the fire:</b> attacks gain <b>+1 damage per 3 heat</b> (pressure), and at
+      <b>8+ heat your hot-form cards flip</b> into stronger forms — but end a turn
       <b>above 7 heat and the furnace burns you</b> for the excess, then cools by 2.
       Stoke for pressure. Vent before overpressure. Kill each act\u2019s boss:
       the Mother of Furnaces, the Glass Leviathan, the Station at the End of Heat.
     </div>
     <div class="counts">
-      <div class="count"><div class="num">${CARDS.length}</div><div class="lbl">CARDS, ALL UPGRADABLE</div></div>
+      <div class="count"><div class="num">${CARDS.length}</div><div class="lbl">CARDS · ${CARDS.length * 2} FORMS</div></div>
       <div class="count"><div class="num">${FOES.length}</div><div class="lbl">FOES WITH INTENTS</div></div>
+      <div class="count"><div class="num">${FOES.filter(f => f.tier === 'boss').length}</div><div class="lbl">BOSSES</div></div>
       <div class="count"><div class="num">${RELICS.length}</div><div class="lbl">RELICS</div></div>
       <div class="count"><div class="num">${EVENTS.length}</div><div class="lbl">EVENTS</div></div>
-      <div class="count"><div class="num">3</div><div class="lbl">ACTS</div></div>
+      <div class="count"><div class="num">27</div><div class="lbl">FLOORS · 3 ACTS</div></div>
     </div>
     <div class="center">
       ${saved ? `<button class="btn big" id="continueBtn">Continue run (Act ${saved.act}, ❤️ ${saved.hp}/${saved.maxHp})</button><br><br>` : ''}
@@ -104,7 +108,7 @@ function renderTitle() {
   document.getElementById('newBtn').onclick = () => {
     warmUp();
     const seed = document.getElementById('seedInput').value.trim()
-      || 'ember-' + Math.random().toString(36).slice(2, 8);
+      || 'gauge-' + Math.random().toString(36).slice(2, 8);
     startRun(seed);
   };
   document.getElementById('dailyBtn').onclick = () => { warmUp(); startRun('daily-' + today); };
@@ -326,7 +330,7 @@ function wireTopbar() {
   const m = document.getElementById('muteBtn');
   if (m) m.onclick = () => { toggleMute(); render(); };
   const q = document.getElementById('quitBtn');
-  if (q) q.onclick = () => { run = null; try { localStorage.removeItem('emberline-save'); } catch {} render(); };
+  if (q) q.onclick = () => { run = null; try { localStorage.removeItem('boilergauge-save'); } catch {} render(); };
   app.querySelectorAll('[data-potion]').forEach(el => el.onclick = () => {
     if (run?.screen === 'combat' && E.usePotion(run, +el.dataset.potion)) { sfx.play(); afterAction(); }
   });
@@ -363,7 +367,7 @@ document.addEventListener('keydown', e => {
 
 // ---- screenshot staging: real engine, arranged mid-run state ----
 function stageShot(kind) {
-  run = E.newRun(params.get('seed') || 'emberline');
+  run = E.newRun(params.get('seed') || 'boilergauge');
   if (kind === 'title') { run = null; render(); return; }
   // give the run some history: cards, relics, gold, act progress
   run.deck.push({ id: 'backdraft', up: true }, { id: 'muscle', up: false },
@@ -380,15 +384,15 @@ function stageShot(kind) {
     E.startCombat(run, 'boss');
     run.combat.heat = 9; run.combat.turn = 4; run.combat.block = 11;
     run.combat.foes[0].hp = Math.round(run.combat.foes[0].maxHp * 0.62);
-    run.combat.hand = [{id:'meltdown',up:false},{id:'valve',up:true},{id:'chain',up:false},{id:'spike',up:true},{id:'coolant',up:false}];
-    run.combat.log.push('Overpressure warning — vent or burn.');
+    run.combat.hand = [{id:'meltdown',up:false},{id:'rivetgun',up:true},{id:'scorchsun',up:false},{id:'whiteknuckle',up:true},{id:'coolant',up:false}];
+    run.combat.log.push('Heat 9 — hot forms flipped. Overpressure warning: vent or burn.');
   } else { // combat vs elite
     run.floors = 6;
     E.startCombat(run, 'elite');
     run.combat.heat = 6; run.combat.turn = 3; run.combat.block = 8; run.combat.str = 2;
     run.combat.foes[0].hp = Math.round(run.combat.foes[0].maxHp * 0.7);
     run.combat.foes[0].vuln = 2; run.combat.foes[0].scorch = 3;
-    run.combat.hand = [{id:'backdraft',up:true},{id:'spike',up:true},{id:'muscle',up:false},{id:'shovel',up:false},{id:'valve',up:false}];
+    run.combat.hand = [{id:'backdraft',up:true},{id:'rivetstorm',up:false},{id:'fullhand',up:false},{id:'shovel',up:false},{id:'valve',up:false}];
     run.combat.log.push('Pressure +3 — every strike lands harder. One more stoke and you burn.');
   }
   render();

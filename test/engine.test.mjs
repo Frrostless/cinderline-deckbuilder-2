@@ -1,4 +1,4 @@
-// EMBERLINE self-test: data integrity, map guarantees, heat rules, and full
+// BOILERGAUGE self-test: data integrity, map guarantees, heat rules, and full
 // bot-played runs. Run: node test/engine.test.mjs
 import { CARDS, FOES, RELICS, EVENTS, POTIONS, CARD_BY_ID, cardText } from '../game/src/data.js';
 import * as E from '../game/src/engine.js';
@@ -11,11 +11,14 @@ function ok(cond, msg) {
 function eq(a, b, msg) { ok(a === b, `${msg} (got ${a}, want ${b})`); }
 
 // ---- data integrity ----
-ok(CARDS.length >= 55, `at least 55 cards (${CARDS.length})`);
-ok(FOES.length >= 25, `at least 25 foes (${FOES.length})`);
-ok(RELICS.length >= 15, `at least 15 relics (${RELICS.length})`);
-ok(EVENTS.length >= 10, `at least 10 events (${EVENTS.length})`);
-ok(POTIONS.length >= 4, 'potions exist');
+ok(CARDS.length >= 120, `at least 120 cards (${CARDS.length})`);
+eq(CARDS.length, 124, 'exactly 124 cards (248 upgrade forms)');
+ok(CARDS.filter(c => c.hot).length >= 15, `hot-form cards exist (${CARDS.filter(c => c.hot).length})`);
+ok(FOES.length >= 36, `at least 36 foes (${FOES.length})`);
+eq(FOES.filter(f => f.tier === 'boss').length, 3, 'exactly 3 bosses');
+ok(RELICS.length >= 24, `at least 24 relics (${RELICS.length})`);
+ok(EVENTS.length >= 18, `at least 18 events (${EVENTS.length})`);
+ok(POTIONS.length >= 8, 'at least 8 potions');
 eq(new Set(CARDS.map(c => c.id)).size, CARDS.length, 'card ids unique');
 eq(new Set(FOES.map(f => f.id)).size, FOES.length, 'foe ids unique');
 eq(new Set(RELICS.map(r => r.id)).size, RELICS.length, 'relic ids unique');
@@ -105,6 +108,65 @@ eq(E.pressureOf(12), 4, 'pressure at 12 heat');
   c.hand = [{ id: 'slag', up: false }];
   eq(E.playable(run, c.hand[0]), false, 'Slag is unplayable');
   eq(E.playCard(run, 0, 0), false, 'Slag cannot be played');
+}
+{
+  // hot forms flip at heat >= 8, and only there
+  const run = E.newRun('hot-1');
+  E.startCombat(run, 'normal');
+  const c = run.combat;
+  c.foes[0].hp = c.foes[0].maxHp = 300;
+  c.hand = [{ id: 'rivetgun', up: false }]; // base 5 dmg, hot form 9
+  c.energy = 3; c.heat = 7; // pressure +2, not hot yet
+  let before = c.foes[0].hp;
+  E.playCard(run, 0, 0);
+  eq(before - c.foes[0].hp, 7, 'rivet gun base form at heat 7 (5+2 pressure)');
+  c.hand = [{ id: 'rivetgun', up: false }];
+  c.energy = 3; c.heat = 8; // pressure +2, hot form 9
+  before = c.foes[0].hp;
+  E.playCard(run, 0, 0);
+  eq(before - c.foes[0].hp, 11, 'rivet gun HOT FORM at heat 8 (9+2 pressure)');
+  eq(E.isHotForm({ id: 'rivetgun', up: false }, 8), true, 'isHotForm at 8');
+  eq(E.isHotForm({ id: 'rivetgun', up: false }, 7), false, 'not hot at 7');
+  ok(cardText(CARD_BY_ID.rivetgun, false, 8).includes('HOT FORM'), 'card text shows hot form');
+  ok(cardText(CARD_BY_ID.rivetgun, false, 3).includes('Hot form at 8+'), 'card text advertises hot form');
+}
+{
+  // v2 ops: dmgEqBlock, dmgHand, ventHeal, scorchHeat, blockFoes
+  const run = E.newRun('ops-1');
+  E.startCombat(run, 'normal');
+  const c = run.combat;
+  c.foes[0].hp = c.foes[0].maxHp = 300;
+  c.block = 14; c.energy = 9; c.heat = 6;
+  c.hand = [{ id: 'rivetstorm', up: false }];
+  let before = c.foes[0].hp;
+  E.playCard(run, 0, 0); // dmg = block 14 + pressure 2
+  eq(before - c.foes[0].hp, 16, 'rivet storm deals block+pressure');
+  c.hand = [{ id: 'fullhand', up: false }, { id: 'brace', up: false }, { id: 'brace', up: false }];
+  before = c.foes[0].hp;
+  E.playCard(run, 0, 0); // 2 per remaining card (2) + pressure 2 = 6
+  eq(before - c.foes[0].hp, 6, 'full hand scales with hand size');
+  run.hp = 50; c.heat = 9;
+  c.hand = [{ id: 'ventmend', up: false }];
+  E.playCard(run, 0, 0); // heat 9 = hot form: vent 9, heal 2 per heat
+  eq(c.heat, 0, 'vent mend vents all heat');
+  eq(run.hp, 68, 'vent mend hot form heals 2 per heat vented');
+  c.heat = 10; c.hand = [{ id: 'scorchbrand', up: false }];
+  E.playCard(run, 0, 0); // hot form scorch min(heat,10)
+  eq(c.foes[0].scorch, 10, 'scorch brand hot form scorches by heat');
+  c.hand = [{ id: 'bulwark', up: false }]; c.block = 0;
+  E.playCard(run, 0, 0);
+  ok(c.block >= 4, 'bulwark blocks per foe');
+  // new potions
+  run.potions = ['overclock', 'antidote', 'rivetbrew'];
+  c.heat = 2; c.energy = 0; c.weak = 2; c.vuln = 1;
+  E.usePotion(run, 0);
+  eq(c.heat, 6, 'overclock draught stokes heat');
+  eq(c.energy, 2, 'overclock draught gives energy');
+  E.usePotion(run, 0);
+  eq(c.weak + c.vuln, 0, 'antidote clears debuffs');
+  c.block = 0;
+  E.usePotion(run, 0);
+  eq(c.block, 12, 'rivet brew blocks');
 }
 {
   // serialize round-trip (save/resume)

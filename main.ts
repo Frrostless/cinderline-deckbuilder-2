@@ -1,4 +1,4 @@
-// EMBERLINE hand-in: copy game/ + screenshots/ to the output dir and write
+// BOILERGAUGE hand-in: copy game/ + screenshots/ to the output dir and write
 // dossier.json with the vendored make.fun game library. Node stdlib only.
 import { cpSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -19,4 +19,4 @@ const dossier = buildDossier(out, {
   game_max_bytes: 50331648,
 });
 writeFileSync(join(out, 'dossier.json'), dossier);
-console.log(`EMBERLINE dossier written to ${join(out, 'dossier.json')} (${dossier.length} bytes)`);
+console.log(`BOILERGAUGE dossier written to ${join(out, 'dossier.json')} (${dossier.length} bytes)`);

@@ -24,4 +24,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('not found');
   }
-}).listen(port, () => console.log(`EMBERLINE at http://localhost:${port}`));
+}).listen(port, () => console.log(`BOILERGAUGE at http://localhost:${port}`));
