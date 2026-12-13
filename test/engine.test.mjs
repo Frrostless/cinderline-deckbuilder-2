@@ -11,14 +11,14 @@ function ok(cond, msg) {
 function eq(a, b, msg) { ok(a === b, `${msg} (got ${a}, want ${b})`); }
 
 // ---- data integrity ----
-ok(CARDS.length >= 180, `at least 180 cards (${CARDS.length})`);
-eq(CARDS.length, 184, 'exactly 184 cards (368 upgrade forms)');
-ok(CARDS.filter(c => c.hot).length >= 36, `at least 36 hot-form cards (${CARDS.filter(c => c.hot).length})`);
-ok(FOES.length >= 48, `at least 48 foes (${FOES.length})`);
-eq(FOES.filter(f => f.tier === 'boss').length, 6, 'exactly 6 bosses (two per act)');
-ok(RELICS.length >= 36, `at least 36 relics (${RELICS.length})`);
-ok(EVENTS.length >= 30, `at least 30 events (${EVENTS.length})`);
-ok(POTIONS.length >= 12, 'at least 12 potions');
+ok(CARDS.length >= 240, `at least 240 cards (${CARDS.length})`);
+eq(CARDS.length, 244, 'exactly 244 cards (488 upgrade forms)');
+ok(CARDS.filter(c => c.hot).length >= 60, `at least 60 hot-form cards (${CARDS.filter(c => c.hot).length})`);
+ok(FOES.length >= 66, `at least 66 foes (${FOES.length})`);
+eq(FOES.filter(f => f.tier === 'boss').length, 9, 'exactly 9 bosses (three per act)');
+ok(RELICS.length >= 48, `at least 48 relics (${RELICS.length})`);
+ok(EVENTS.length >= 42, `at least 42 events (${EVENTS.length})`);
+ok(POTIONS.length >= 16, 'at least 16 potions');
 eq(new Set(CARDS.map(c => c.id)).size, CARDS.length, 'card ids unique');
 eq(new Set(FOES.map(f => f.id)).size, FOES.length, 'foe ids unique');
 eq(new Set(RELICS.map(r => r.id)).size, RELICS.length, 'relic ids unique');
@@ -29,7 +29,7 @@ for (const c of CARDS) {
   if (c.t !== 'sta') ok(c.c >= 0 && c.c <= 3, `${c.id} cost sane`);
 }
 for (const act of [1, 2, 3]) {
-  eq(FOES.filter(f => f.act === act && f.tier === 'boss').length, 2, `act ${act} has two bosses`);
+  eq(FOES.filter(f => f.act === act && f.tier === 'boss').length, 3, `act ${act} has three bosses`);
   ok(FOES.filter(f => f.act === act && f.tier === 'elite').length >= 2, `act ${act} has elites`);
   ok(FOES.filter(f => f.act === act && f.tier === 'normal').length >= 4, `act ${act} has normals`);
 }
@@ -44,7 +44,7 @@ for (const ev of EVENTS) ok(ev.choices.length >= 2, `${ev.id} has choices`);
 for (let s = 0; s < 40; s++) {
   for (let act = 1; act <= 3; act++) {
     const map = E.genMap(E.makeRng(`map-${s}-${act}`), act);
-    eq(map.rows.length, 9, 'nine rows');
+    eq(map.rows.length, 10, 'ten rows (30 floors over 3 acts)');
     const flat = map.rows.flat();
     for (const need of ['elite', 'shop', 'event', 'rest', 'treasure']) {
       ok(flat.some(n => n.kind === need), `seed ${s} act ${act} map has ${need}`);
@@ -58,7 +58,7 @@ for (let s = 0; s < 40; s++) {
     }
     ok(seen.has(map.boss.id), `seed ${s} act ${act} boss reachable`);
     eq(seen.size, flat.length + 1, `seed ${s} act ${act} every stop reachable`);
-    ok(map.rows[8].every(n => n.kind === 'rest'), 'pre-boss row is rest');
+    ok(map.rows[9].every(n => n.kind === 'rest'), 'pre-boss row is rest');
   }
 }
 
@@ -213,21 +213,109 @@ eq(E.pressureOf(12), 4, 'pressure at 12 heat');
   // relic hooks startDex / turnBlock / maxHp generic
   const run2 = E.newRun('v3-relics');
   E.grantRelic(run2, 'ashenboots');
-  eq(run2.maxHp, 104, 'ashen boots +16 max HP');
+  eq(run2.maxHp, 120, 'ashen boots +16 max HP');
   E.grantRelic(run2, 'catwalkshoes'); E.grantRelic(run2, 'rivetapron');
   E.startCombat(run2, 'normal');
   eq(run2.combat.dex, 1, 'catwalk shoes start dex');
   ok(run2.combat.block >= 3, 'rivet apron turn block at fight start');
-  // both bosses of each act appear across seeds
+  // all three bosses of each act appear across seeds; boss brings an attendant
   for (const act of [1, 2, 3]) {
     const seen = new Set();
-    for (let s = 0; s < 30; s++) {
+    for (let s = 0; s < 40; s++) {
       const r = E.newRun(`boss-${act}-${s}`); r.act = act;
       E.startCombat(r, 'boss');
       seen.add(r.combat.foes[0].defId);
+      eq(r.combat.foes.length, 2, `act ${act} boss fight has an attendant`);
+      ok(r.combat.foes[1].tier === 'normal', 'attendant is a normal foe');
     }
-    eq(seen.size, 2, `act ${act} seed picks between two bosses (${[...seen].join('/')})`);
+    eq(seen.size, 3, `act ${act} seed picks between three bosses (${[...seen].join('/')})`);
   }
+}
+{
+  // v4 ops: dmgScorch, scorchSpread, blockScorch, redline; drain/shatter;
+  // startThorns/turnDraw relics; v4 potions; Stoke level scaling
+  const run = E.newRun('v4-ops');
+  run.floors = 8;
+  E.startCombat(run, 'normal');
+  const c = run.combat;
+  c.foes = c.foes.slice(0, 1);
+  c.foes[0].hp = c.foes[0].maxHp = 400; c.foes[0].scorch = 6;
+  c.energy = 9; c.heat = 5; c.str = 0; c.block = 0;
+  c.hand = [{ id: 'scorchdetonate', up: false }];
+  let before = c.foes[0].hp;
+  E.playCard(run, 0, 0); // 2 per scorch (6) = 12 + pressure 1
+  eq(before - c.foes[0].hp, 13, 'scorch detonation deals per-stack');
+  // spread: add a second foe
+  c.foes.push({ ...c.foes[0], n: 'Second', hp: 100, maxHp: 100, scorch: 0, dead: false, intent: ['block', 5] });
+  c.hand = [{ id: 'scorchspread', up: false }]; c.heat = 5;
+  E.playCard(run, 0, 0); // target scorch 6 -> others gain 3+2=5, target +2
+  eq(c.foes[1].scorch, 5, 'scorch contagion spreads half + bonus');
+  eq(c.foes[0].scorch, 8, 'scorch contagion tops up target');
+  c.hand = [{ id: 'ashbastion', up: false }]; c.block = 0; c.dex = 0;
+  E.playCard(run, 0, 0); // 2 per total scorch (13) + 6
+  eq(c.block, 32, 'ash bastion blocks per scorch on all foes');
+  // redline below and in the red band
+  c.hand = [{ id: 'redlinecheck', up: false }]; c.heat = 5; c.energy = 3;
+  E.playCard(run, 0, 0);
+  eq(c.heat, 7, 'redline below the band stokes +2');
+  c.hand = [{ id: 'redlinecheck', up: false }]; c.heat = 9; c.energy = 3; c.str = 0;
+  E.playCard(run, 0, 0); // cost 1, +1 energy back, +1 str, draw 1
+  eq(c.energy, 3, 'redline in the band refunds energy');
+  eq(c.str, 1, 'redline in the band grants Strength');
+  ok(cardText(CARD_BY_ID.scorchnova, false).includes('per Scorch'), 'scorch nova text');
+  ok(cardText(CARD_BY_ID.redlinerush, false).includes('Redline'), 'redline text');
+  // v4 potions
+  run.potions = ['cruciblebrew', 'scorchbomb', 'redlinetonic', 'phoenixsip'];
+  c.str = 0; c.dex = 0;
+  E.usePotion(run, 0); eq(c.str, 2, 'crucible brew str'); eq(c.dex, 2, 'crucible brew dex');
+  const sc0 = c.foes[0].scorch, hp0 = c.foes[0].hp;
+  E.usePotion(run, 0);
+  eq(c.foes[0].scorch, sc0 + 8, 'scorch bomb scorches all');
+  eq(hp0 - c.foes[0].hp, 6, 'scorch bomb deals 6');
+  c.heat = 3; E.usePotion(run, 0); eq(c.heat, 10, 'redline tonic raises heat to 10');
+  run.hp = 50; c.block = 0; E.usePotion(run, 0);
+  eq(run.hp, 58, 'phoenix sip heals'); eq(c.block, 20, 'phoenix sip blocks');
+  // foe drain & shatter intents
+  const run2 = E.newRun('v4-foes');
+  E.startCombat(run2, 'normal');
+  const c2 = run2.combat;
+  c2.foes = c2.foes.slice(0, 1);
+  c2.foes[0].hp = 50; c2.foes[0].maxHp = 100; c2.foes[0].str = 0; c2.foes[0].weak = 0; c2.foes[0].scorch = 0;
+  c2.foes[0].intent = ['drain', 10];
+  c2.hand = []; c2.heat = 3; c2.block = 0;
+  const hpB = run2.hp;
+  E.endTurn(run2);
+  eq(hpB - run2.hp, 10, 'drain hits for its amount');
+  eq(c2.foes[0].hp, 55, 'drain heals the foe for half');
+  ok(E.intentText({ intent: ['drain', 9], str: 0, weak: 0 }).includes('drain'), 'drain intent text');
+  c2.foes[0].intent = ['shatter', 12]; c2.block = 20; c2.hand = []; c2.heat = 3;
+  const hpB2 = run2.hp;
+  E.endTurn(run2); // shatter removes 12 block (20->8), hit 6 absorbed
+  eq(hpB2 - run2.hp, 0, 'shatter hit absorbed by remaining block');
+  ok(E.intentText({ intent: ['shatter', 12], str: 0, weak: 0 }).includes('shatter'), 'shatter intent text');
+  // relic hooks startThorns / turnDraw
+  const run3 = E.newRun('v4-relics');
+  E.grantRelic(run3, 'thornapron'); E.grantRelic(run3, 'draftfan');
+  E.startCombat(run3, 'normal');
+  eq(run3.combat.thorns, 2, 'thorn apron start thorns');
+  run3.combat.foes.forEach(f => { f.intent = ['block', 5]; f.scorch = 0; });
+  run3.combat.discard.push(...run3.combat.hand); run3.combat.hand = []; run3.combat.heat = 2;
+  E.endTurn(run3);
+  eq(run3.combat.hand.length, 6, 'draft fan draws 1 extra each turn');
+  // Stoke level: same seed, hotter foes
+  const cold = E.newRun('stoke-seed', 0); E.startCombat(cold, 'boss');
+  const hot = E.newRun('stoke-seed', 3); E.startCombat(hot, 'boss');
+  ok(hot.combat.foes[0].maxHp > cold.combat.foes[0].maxHp, 'stoke 3 boss has more HP');
+  eq(hot.combat.foes[0].str, 3, 'stoke 3 foes start with +3 Strength');
+  eq(E.newRun('x', 9).stoke, 3, 'stoke clamps to 3');
+  // three-foe normals appear late in an act
+  let sawThree = false;
+  for (let i = 0; i < 40 && !sawThree; i++) {
+    const r = E.newRun('pack-' + i); r.floors = 9;
+    E.startCombat(r, 'normal');
+    if (r.combat.foes.length === 3) sawThree = true;
+  }
+  ok(sawThree, 'late-act normals can field three foes');
 }
 {
   // serialize round-trip (save/resume)

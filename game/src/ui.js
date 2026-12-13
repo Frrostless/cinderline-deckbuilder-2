@@ -10,6 +10,7 @@ let run = null;
 let showDeck = false;
 let pickMode = null; // 'remove' | 'upgrade' for shop/rest deck picking
 let eventNotes = [];
+let stokePick = 0; // title-screen Stoke level (0-3 ascension)
 
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const NODE_ICON = { fight: '⚔️', elite: '💀', event: '❓', shop: '🛒', rest: '🔥', treasure: '🎁', boss: '🌋' };
@@ -62,6 +63,7 @@ function topbar() {
     <span class="stat">🪙 <b>${run.gold}</b></span>
     <span class="stat">🃏 <b>${run.deck.length}</b> cards</span>
     <span class="stat">seed <b>${esc(run.seed)}</b></span>
+    ${run.stoke ? `<span class="stat">🌡️ Stoke <b>${run.stoke}</b></span>` : ''}
     <span class="spacer"></span>
     <span class="potions">${potions}</span>
     <button class="btn ghost" id="deckBtn">Deck [D]</button>
@@ -84,10 +86,11 @@ function renderTitle() {
       <b>8+ heat your hot-form cards flip</b> into stronger forms — but end a turn
       <b>above 7 heat and the furnace burns you</b> for the excess, then cools by 2.
       <b>Melt</b> cards from your hand for permanent Strength, <b>pipe your heat</b>
-      onto foes as Scorch, and collect <b>band rewards</b> for riding green, amber
-      or red. Each act hides <b>two bosses</b> — the seed picks which one waits:
-      the Mother of Furnaces or the Ashen Yardking, the Glass Leviathan or the
-      Kiln Queen, the Station at the End of Heat or the Last Conductor.
+      onto foes as Scorch, then <b>detonate the stacks</b> or let Scorch
+      <b>spread</b> through the pack; <b>redline</b> cards pay out only in the red
+      band. Each act hides <b>three bosses</b> — and the boss never waits alone,
+      an attendant stokes beside it. Survived the line? Raise the <b>Stoke
+      level</b>: hotter foes, richer gold.
     </div>
     <div class="counts">
       <div class="count"><div class="num">${CARDS.length}</div><div class="lbl">CARDS · ${CARDS.length * 2} FORMS</div></div>
@@ -95,11 +98,16 @@ function renderTitle() {
       <div class="count"><div class="num">${FOES.filter(f => f.tier === 'boss').length}</div><div class="lbl">BOSSES</div></div>
       <div class="count"><div class="num">${RELICS.length}</div><div class="lbl">RELICS</div></div>
       <div class="count"><div class="num">${EVENTS.length}</div><div class="lbl">EVENTS</div></div>
-      <div class="count"><div class="num">27</div><div class="lbl">FLOORS · 3 ACTS</div></div>
+      <div class="count"><div class="num">30</div><div class="lbl">FLOORS · 3 ACTS</div></div>
+      <div class="count"><div class="num">${POTIONS.length}</div><div class="lbl">POTIONS</div></div>
     </div>
     <div class="center">
       ${saved ? `<button class="btn big" id="continueBtn">Continue run (Act ${saved.act}, ❤️ ${saved.hp}/${saved.maxHp})</button><br><br>` : ''}
       <button class="btn big" id="newBtn">🚂 New run</button>
+      <div class="stokerow">Stoke level (ascension):
+        ${[0,1,2,3].map(i => `<button class="btn ghost stoke ${stokePick === i ? 'picked' : ''}" data-stoke="${i}">${'🔥'.repeat(i) || '0'}${i ? ' ' + i : ''}</button>`).join('')}
+        <span class="stat">${stokePick ? `foes +${stokePick * 12}% HP, +${stokePick} Str · gold +${stokePick * 10}%` : 'the line as written'}</span>
+      </div>
       <div class="seedrow">
         <input id="seedInput" placeholder="custom seed (optional)">
         <button class="btn ghost" id="dailyBtn">Daily seed ${today}</button>
@@ -115,11 +123,12 @@ function renderTitle() {
     startRun(seed);
   };
   document.getElementById('dailyBtn').onclick = () => { warmUp(); startRun('daily-' + today); };
+  app.querySelectorAll('[data-stoke]').forEach(b => b.onclick = () => { stokePick = +b.dataset.stoke; render(); });
   const cont = document.getElementById('continueBtn');
   if (cont) cont.onclick = () => { warmUp(); run = saved; render(); };
 }
 function startRun(seed) {
-  run = E.newRun(seed);
+  run = E.newRun(seed, stokePick);
   const m = meta(); m.runs = (m.runs || 0) + 1; saveMeta(m);
   saveRun(); render();
 }
@@ -179,8 +188,12 @@ function renderCombat() {
     c.thorns ? `Thorns ${c.thorns}` : '', c.plate ? `Plate ${c.plate}` : '',
     c.forge ? `Forge +${c.forge}/turn` : '', c.weak ? `Weak ${c.weak}` : '', c.vuln ? `Vuln ${c.vuln}` : '',
   ].filter(Boolean).join(' · ');
+  const scene = ['🌋🏭🔥🚂💨', '🏜️💎🔥🚂💨', '🌌🚉🔥🚂💨'][run.act - 1] || '🔥🚂';
   app.innerHTML = topbar() + `
-    <div class="foes">${foes}</div>
+    <div class="scene ${c.heat >= 8 ? 'redband' : ''}"><span class="sceneglyphs">${scene}</span>
+      <span class="scenelbl">${esc(E.ACTS[run.act - 1].n)}${c.tier === 'boss' ? ' — THE BOSS AND ITS ATTENDANT' : c.tier === 'elite' ? ' — ELITE' : ''}${c.heat >= 8 ? ' · 🔥 RED BAND: HOT FORMS FLIPPED' : ''}</span>
+      <span class="sceneglyphs">${scene}</span></div>
+    <div class="foes ${c.heat >= 8 ? 'redband' : ''}">${foes}</div>
     <div class="gauges">
       <span class="energy">⚡ ${c.energy} energy</span>
       ${heatHtml(c)}
@@ -285,7 +298,7 @@ function renderRest() {
     if (run.deck[idx].up) return;
     E.restUpgrade(run, idx); pickMode = null; sfx.gold(); saveRun(); render();
   });
-  const pct = 35 + E.relicAmt(run, 'restHeal');
+  const pct = 45 + E.relicAmt(run, 'restHeal');
   app.innerHTML = topbar() + `<div class="panel center">
     <h2>🔥 Rest Stop</h2>
     <p>The crew banks the fire. Steam sighs. For one quiet hour, nobody is trying to kill the train.</p>
@@ -384,13 +397,15 @@ function stageShot(kind) {
   run = E.newRun(params.get('seed') || 'boilergauge');
   if (kind === 'title') { run = null; render(); return; }
   // give the run some history: cards, relics, potions, gold, act progress
+  run.stoke = 2;
   run.deck.push({ id: 'backdraft', up: true }, { id: 'muscle', up: false },
     { id: 'spike', up: true }, { id: 'coolant', up: false }, { id: 'chain', up: false },
     { id: 'meltfurnace', up: true }, { id: 'bandmaster', up: false },
-    { id: 'heatthief', up: false }, { id: 'rivetgun', up: true }, { id: 'scorchsun', up: false });
-  for (const r of ['kettle', 'gaugeR', 'bell', 'meltcrucible', 'bandchart', 'ventchime']) E.grantRelic(run, r);
-  run.potions = ['pressurepop', 'gaugeoil', 'tonic'];
-  run.gold = 326; run.hp = 64;
+    { id: 'heatthief', up: false }, { id: 'rivetgun', up: true }, { id: 'scorchsun', up: false },
+    { id: 'scorchnova', up: false }, { id: 'redlinerush', up: true }, { id: 'furnacegod', up: false });
+  for (const r of ['kettle', 'gaugeR', 'bell', 'meltcrucible', 'bandchart', 'ventchime', 'thornapron', 'draftfan']) E.grantRelic(run, r);
+  run.potions = ['scorchbomb', 'redlinetonic', 'tonic'];
+  run.gold = 412; run.hp = 64;
   if (kind === 'map') {
     run.act = 2; run.map = E.genMap(E.makeRng(run.seed + ':act2'), 2);
     run.at = run.map.rows[3][1].id;
@@ -400,26 +415,28 @@ function stageShot(kind) {
     run.act = 3; run.hp = 52;
     E.startCombat(run, 'boss');
     const c = run.combat;
-    c.heat = 9; c.turn = 5; c.block = 14; c.str = 3; c.dex = 1; c.thorns = 2; c.plate = 2; c.energy = 4;
+    c.heat = 10; c.turn = 5; c.block = 16; c.str = 4; c.dex = 1; c.thorns = 4; c.plate = 2; c.energy = 4;
     c.foes[0].hp = Math.round(c.foes[0].maxHp * 0.58);
-    c.foes[0].vuln = 2; c.foes[0].scorch = 6; c.foes[0].str = 3;
-    c.hand = [{id:'meltdown',up:false},{id:'rivetgun',up:true},{id:'meltcathedral',up:false},
-      {id:'scorchsun',up:false},{id:'bandmaster',up:true},{id:'coolant',up:false}];
-    c.log.push('Melted Coal Shovel for +3 Strength. Heat 9 — hot forms flipped. Vent or burn.');
+    c.foes[0].vuln = 2; c.foes[0].scorch = 9; c.foes[0].str = 3;
+    if (c.foes[1]) { c.foes[1].scorch = 5; c.foes[1].intent = ['stoke', 3]; }
+    c.hand = [{id:'scorchnova',up:false},{id:'rivetgun',up:true},{id:'meltcathedral',up:false},
+      {id:'furnacegod',up:false},{id:'bandmaster',up:true},{id:'redlinerush',up:true},{id:'coolant',up:false}];
+    c.log.push('Scorch 9 on the boss — detonate it, or spread it. Heat 10: HOT FORMS flipped. Vent or burn.');
   } else { // combat: red-band heat, three foes, full hand of flipped forms
     run.act = 2; run.floors = 14;
     E.startCombat(run, 'elite');
     const c = run.combat;
     c.foes = [
-      stageFoe('kilnknight', 0.66, ['atk', 16], { vuln: 2, scorch: 5, block: 8 }),
-      stageFoe('glasswidow', 0.82, ['vuln', 2], { weak: 1 }),
-      stageFoe('dunepriestess', 0.55, ['stoke', 3], { str: 2, scorch: 3 }),
+      stageFoe('kilnknight', 0.66, ['atk', 16], { vuln: 2, scorch: 8, block: 8 }),
+      stageFoe('ashsphinx', 0.78, ['drain', 12], { str: 2, scorch: 4 }),
+      stageFoe('glasswidow', 0.82, ['vuln', 2], { weak: 1, scorch: 3 }),
+      stageFoe('dunepriestess', 0.55, ['stoke', 3], { str: 2, scorch: 6 }),
     ];
     c.target = 0;
-    c.heat = 10; c.turn = 4; c.block = 14; c.str = 3; c.dex = 1; c.thorns = 2; c.plate = 2; c.energy = 4;
-    c.hand = [{id:'meltfurnace',up:true},{id:'rivetgun',up:true},{id:'heatthief',up:false},
-      {id:'bandmaster',up:false},{id:'backdraft',up:true},{id:'scorchsun',up:false},{id:'valve',up:false}];
-    c.log.push('Piped 6 heat into Kiln Knight as Scorch. Heat 10 — HOT FORMS flipped; end above 7 and you burn.');
+    c.heat = 11; c.turn = 4; c.block = 16; c.str = 4; c.dex = 1; c.thorns = 4; c.plate = 2; c.energy = 4;
+    c.hand = [{id:'scorchnova',up:false},{id:'rivetgun',up:true},{id:'redlinerush',up:true},
+      {id:'meltfurnace',up:true},{id:'furnacegod',up:false},{id:'bandmaster',up:false},{id:'valve',up:false}];
+    c.log.push('Scorch stacked on all four foes. Heat 11/12 — HOT FORMS flipped; detonate, spread, or vent before you burn.');
   }
   render();
 }

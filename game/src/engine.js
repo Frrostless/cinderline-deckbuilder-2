@@ -27,11 +27,11 @@ export const HEAT_MAX = 12, HEAT_SAFE = 7; // end turn above 7 -> overpressure b
 export const pressureOf = (heat, per = 3) => Math.floor(heat / per);
 
 // ---------- map ----------
-// 9 rows per act, 3-4 stops per row, edges to next row; boss row on top.
+// 10 rows per act (30 floors), 3-4 stops per row, edges to next row; boss row on top.
 // Guarantees at least one elite, shop, event, rest and treasure per act.
 export function genMap(rng, act) {
   const rows = [];
-  for (let r = 0; r < 9; r++) {
+  for (let r = 0; r < 10; r++) {
     const width = r === 0 ? 3 : ri(rng, 3, 4);
     const row = [];
     for (let i = 0; i < width; i++) {
@@ -45,7 +45,7 @@ export function genMap(rng, act) {
     }
     rows.push(row);
   }
-  for (let r = 0; r < 8; r++) {
+  for (let r = 0; r < 9; r++) {
     for (const node of rows[r]) {
       const targets = rows[r + 1].filter(t => Math.abs(t.col - node.col) <= 1);
       const chosen = shuffled(rng, targets).slice(0, ri(rng, 1, Math.min(2, targets.length)));
@@ -60,16 +60,16 @@ export function genMap(rng, act) {
     }
   }
   // guarantees
-  const flat = rows.slice(1, 8).flat();
+  const flat = rows.slice(1, 9).flat();
   for (const need of ['elite', 'shop', 'event', 'rest', 'treasure']) {
     if (!flat.some(n => n.kind === need)) {
       const cands = flat.filter(n => n.kind === 'fight');
       if (cands.length) pick(rng, cands).kind = need;
     }
   }
-  rows[8].forEach(n => { n.kind = 'rest'; }); // breather before the boss
-  const boss = { id: `${act}-boss`, row: 9, col: 1, kind: 'boss', next: [], done: false };
-  rows[8].forEach(n => { n.next = [boss.id]; });
+  rows[9].forEach(n => { n.kind = 'rest'; }); // breather before the boss
+  const boss = { id: `${act}-boss`, row: 10, col: 1, kind: 'boss', next: [], done: false };
+  rows[9].forEach(n => { n.next = [boss.id]; });
   return { rows, boss, act };
 }
 export function mapNode(map, id) {
@@ -79,10 +79,10 @@ export function mapNode(map, id) {
 }
 
 // ---------- run ----------
-export function newRun(seedStr) {
+export function newRun(seedStr, stoke = 0) { // stoke 0-3: hotter foes, richer gold
   const rng = makeRng(seedStr);
   const run = {
-    seed: seedStr, rngState: 0, act: 1, hp: 88, maxHp: 88, gold: 99,
+    seed: seedStr, stoke: Math.max(0, Math.min(3, stoke | 0)), rngState: 0, act: 1, hp: 104, maxHp: 104, gold: 120,
     deck: STARTER_DECK.map(id => ({ id, up: false })),
     relics: [], potions: ['tonic'], potionSlots: 2,
     map: null, at: null, screen: 'map', score: 0, kills: 0, floors: 0,
@@ -108,12 +108,12 @@ export function reachable(run) {
 }
 
 function foePool(act, tier) { return FOES.filter(f => f.act === act && f.tier === tier); }
-function spawnFoe(rng, def, act) {
-  const scale = 1 + (act - 1) * 0.04;
-  const hp = Math.round(def.hp * scale * (0.92 + rng() * 0.16));
+function spawnFoe(rng, def, act, stoke = 0, hpFrac = 1) {
+  const scale = (1 + (act - 1) * 0.04) * (1 + stoke * 0.12);
+  const hp = Math.max(8, Math.round(def.hp * scale * hpFrac * (0.92 + rng() * 0.16)));
   return {
     defId: def.id, n: def.n, glyph: def.glyph, tier: def.tier,
-    hp, maxHp: hp, block: 0, str: 0, vuln: 0, weak: 0, scorch: 0,
+    hp, maxHp: hp, block: 0, str: stoke, vuln: 0, weak: 0, scorch: 0,
     charged: false, intent: null,
   };
 }
@@ -141,6 +141,8 @@ export function intentText(foe) {
     case 'curse': return `🃏 +${amt} Slag`;
     case 'stoke': return `🔥 +${amt} heat`;
     case 'heal': return `💚 ${amt}`;
+    case 'drain': return `🩸 drain ${dmg}`;
+    case 'shatter': return `🧨 shatter ${amt} Block`;
     case 'charge': return '⏳ charging…';
     default: return kind;
   }
@@ -149,16 +151,24 @@ export function intentText(foe) {
 // ---------- combat ----------
 export function startCombat(run, tier) {
   const rng = rngOf(run);
+  const stoke = run.stoke || 0;
   let foes;
-  if (tier === 'boss') foes = [spawnFoe(rng, FOE_BY_ID[pick(rng, ACTS[run.act - 1].bosses)], run.act)];
-  else if (tier === 'elite') foes = [spawnFoe(rng, pick(rng, foePool(run.act, 'elite')), run.act)];
-  else {
-    const count = run.floors < 2 ? 1 : (rng() < 0.45 ? 2 : 1);
-    foes = Array.from({ length: count }, () => spawnFoe(rng, pick(rng, foePool(run.act, 'normal')), run.act));
+  if (tier === 'boss') {
+    // the boss never waits alone: an attendant stokes beside it (55% HP)
+    foes = [spawnFoe(rng, FOE_BY_ID[pick(rng, ACTS[run.act - 1].bosses)], run.act, stoke),
+      spawnFoe(rng, pick(rng, foePool(run.act, 'normal')), run.act, stoke, 0.38)];
+  } else if (tier === 'elite') {
+    foes = [spawnFoe(rng, pick(rng, foePool(run.act, 'elite')), run.act, stoke)];
+    if (rng() < 0.3) foes.push(spawnFoe(rng, pick(rng, foePool(run.act, 'normal')), run.act, stoke, 0.38));
+  } else {
+    const roll = rng();
+    const count = run.floors < 2 ? 1 : run.floors < 6 ? (roll < 0.45 ? 2 : 1)
+      : (roll < 0.18 ? 3 : roll < 0.63 ? 2 : 1);
+    foes = Array.from({ length: count }, () => spawnFoe(rng, pick(rng, foePool(run.act, 'normal')), run.act, stoke));
   }
   const c = {
     tier, foes, turn: 1, energy: 3 + relicAmt(run, 'startEnergy'), heat: relicAmt(run, 'startHeat') + (run.relics.includes('crownR') ? 2 : 0),
-    block: relicAmt(run, 'startBlock') + relicAmt(run, 'turnBlock'), str: relicAmt(run, 'startStr'), dex: relicAmt(run, 'startDex'), thorns: 0,
+    block: relicAmt(run, 'startBlock') + relicAmt(run, 'turnBlock'), str: relicAmt(run, 'startStr'), dex: relicAmt(run, 'startDex'), thorns: relicAmt(run, 'startThorns'),
     vuln: 0, weak: 0, plate: 0, forge: 0, bellows: 0, energyTurn: relicAmt(run, 'turnEnergy'),
     insulation: relicAmt(run, 'overpressure'), momentum: 0, emberHeart: 0,
     drawPile: shuffled(rng, run.deck.map((d, i) => ({ ...d, uid: i }))),
@@ -312,6 +322,17 @@ export function playCard(run, handIdx, targetIdx = null) {
         else if (c.heat >= 4) { c.block += 6 + 2 * v + c.dex; drawCards(run, 1); c.log.push('Amber band: block and a card.'); }
         else { c.block += 4 + 2 * v + c.dex; c.log.push('Green band: a little block.'); }
         break; }
+      case 'dmgScorch': if (tgt) strike(tgt, v * tgt.scorch); break; // detonate the stacks
+      case 'scorchSpread': { // contagion: half the target's scorch jumps to the rest
+        if (tgt) { const jump = Math.ceil(tgt.scorch / 2) + v;
+          alive().forEach(f => { if (f !== tgt) f.scorch += jump; });
+          tgt.scorch += v; c.log.push(`Scorch spreads (+${jump} to the rest).`); }
+        break; }
+      case 'blockScorch': c.block += v * alive().reduce((sum, f) => sum + f.scorch, 0) + c.dex; break;
+      case 'redline': { // the red band pays; below it, stoke toward it
+        if (c.heat >= HOT_FORM_HEAT) { drawCards(run, v); c.energy += 1; c.str += 1; c.log.push('Redline: cards, energy and Strength.'); }
+        else { c.heat = Math.min(HEAT_MAX, c.heat + 2); c.log.push('Redline check: stoking toward the red.'); }
+        break; }
     }
     if (!tgt || tgt.dead) tgt = alive()[0];
   }
@@ -342,6 +363,10 @@ export function usePotion(run, idx) {
   else if (id === 'pressurepop') { const h = c.heat; ventHeat(run, 99); c.foes.filter(f => !f.dead).forEach(f => damageFoe(run, f, h * 3)); }
   else if (id === 'ironbroth') { c.dex += 2; c.block += 10; run.hp = Math.min(run.maxHp, run.hp + 4); }
   else if (id === 'stokerdraught') { c.heat = Math.min(HEAT_MAX, c.heat + 6); c.energy += 1; }
+  else if (id === 'cruciblebrew') { c.str += 2; c.dex += 2; }
+  else if (id === 'scorchbomb') c.foes.filter(f => !f.dead).forEach(f => { f.scorch += 8; damageFoe(run, f, 6); });
+  else if (id === 'redlinetonic') { c.heat = Math.max(c.heat, 10); drawCards(run, 2); }
+  else if (id === 'phoenixsip') { run.hp = Math.min(run.maxHp, run.hp + 8); c.block += 20; }
   c.log.push(`Used ${POTIONS.find(p => p.id === id).n}.`);
   checkCombatEnd(run);
   return true;
@@ -386,6 +411,8 @@ export function endTurn(run) {
     else if (kind === 'curse') for (let i = 0; i < amt; i++) c.discard.push({ id: 'slag', up: false, uid: 900 + c.turn * 10 + i });
     else if (kind === 'stoke') c.heat = Math.min(HEAT_MAX, c.heat + amt);
     else if (kind === 'heal') foe.hp = Math.min(foe.maxHp, foe.hp + amt);
+    else if (kind === 'drain') { hit(amt); if (!foe.dead) foe.hp = Math.min(foe.maxHp, foe.hp + Math.ceil(amt / 2)); }
+    else if (kind === 'shatter') { c.block = Math.max(0, c.block - amt); hit(Math.floor(amt / 2)); }
     else if (kind === 'charge') foe.charged = true;
     if (foe.vuln > 0) foe.vuln--;
     if (foe.weak > 0) foe.weak--;
@@ -401,7 +428,7 @@ export function endTurn(run) {
   if (c.vuln > 0) c.vuln--;
   if (c.weak > 0) c.weak--;
   c.foes.forEach(f => { if (!f.dead) rollIntent(rng, f); });
-  drawCards(run, 5);
+  drawCards(run, 5 + relicAmt(run, 'turnDraw'));
 }
 function checkCombatEnd(run) {
   const c = run.combat;
@@ -441,12 +468,12 @@ function winCombat(run) {
   const rng = rngOf(run);
   const tier = run.combat.tier;
   let gold = tier === 'boss' ? ri(rng, 90, 120) : tier === 'elite' ? ri(rng, 55, 80) : ri(rng, 18, 34);
-  gold = Math.round(gold * (1 + relicAmt(run, 'goldBonus') / 100));
+  gold = Math.round(gold * (1 + relicAmt(run, 'goldBonus') / 100 + (run.stoke || 0) * 0.1));
   run.gold += gold;
   run.score += tier === 'boss' ? 300 : tier === 'elite' ? 120 : 40;
   const reward = { gold, cards: rewardCards(run, tier), relic: null, potion: null, tier };
   if (tier === 'elite' || tier === 'boss') reward.relic = randomRelic(run);
-  if (rng() < 0.35 && run.potions.length < run.potionSlots) reward.potion = pick(rng, POTIONS).id;
+  if (rng() < 0.45 && run.potions.length < run.potionSlots) reward.potion = pick(rng, POTIONS).id;
   run.reward = reward;
   run.combat = null;
   run.screen = 'reward';
@@ -463,7 +490,7 @@ function finishReward(run) {
   if (wasBoss) {
     if (run.act >= 3) { run.won = true; run.over = true; run.score += 1000 + run.hp * 5; run.screen = 'over'; return; }
     run.act++;
-    run.hp = Math.min(run.maxHp, run.hp + Math.ceil(run.maxHp * 0.4));
+    run.hp = Math.min(run.maxHp, run.hp + Math.ceil(run.maxHp * 0.5));
     run.map = genMap(rngOf(run), run.act);
     run.at = null;
   }
@@ -532,7 +559,7 @@ export function shopRemove(run, deckIdx) {
 }
 export function leaveShop(run) { run.shop = null; run.screen = 'map'; }
 export function restHeal(run) {
-  const pct = 0.35 + relicAmt(run, 'restHeal') / 100;
+  const pct = 0.45 + relicAmt(run, 'restHeal') / 100;
   run.hp = Math.min(run.maxHp, run.hp + Math.ceil(run.maxHp * pct));
   run.screen = 'map';
 }
